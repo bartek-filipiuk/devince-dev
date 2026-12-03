@@ -27,7 +27,8 @@ import { createRateLimiter, ipKey } from './rateLimit'
 // notices. perEmail is the barrier that actually protects third parties.
 const perIp = createRateLimiter({ max: 5, windowMs: 10 * 60_000 })
 const perEmail = createRateLimiter({ max: 3, windowMs: 24 * 60 * 60_000 })
-const globalCap = createRateLimiter({ max: 50, windowMs: 24 * 60 * 60_000 })
+// 250/day fits Brevo's free plan (300 sends/day, one DOI mail per claim) with room for receipts.
+const globalCap = createRateLimiter({ max: 250, windowMs: 24 * 60 * 60_000 })
 
 // Conservative email shape check. Not RFC-perfect (impossible by regex); enough
 // to reject obvious garbage before we spend a DB lookup + a Brevo call on it.
