@@ -282,9 +282,9 @@ describe('POST /api/free-claim', () => {
         ),
       )
     let allowed = 0
-    for (let i = 0; i < 60; i++) if ((await hit(i)).status === 200) allowed++
-    expect(allowed).toBe(50)
-    expect(brevoDoubleOptin).toHaveBeenCalledTimes(50)
+    for (let i = 0; i < 260; i++) if ((await hit(i)).status === 200) allowed++
+    expect(allowed).toBe(250)
+    expect(brevoDoubleOptin).toHaveBeenCalledTimes(250)
   })
 
   it('is neutral: same 200 shape whether or not the item exists is NOT leaked — unknown still 404', async () => {
