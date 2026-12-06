@@ -522,6 +522,10 @@ export interface Program {
    * Lead magnet = darmowy dostęp za zapis na listę (double opt-in); cena ignorowana.
    */
   accessMode?: ('paid' | 'lead-magnet') | null;
+  /**
+   * Zaznacz po zamknięciu zapisów: checkout odrzuca zakup, a strona kursu zamiast przycisku pokazuje „Zapisy zamknięte”. Kupujący zachowują dostęp.
+   */
+  salesClosed?: boolean | null;
   stripePaymentLink?: string | null;
   stripePriceId?: string | null;
   /**
@@ -2563,6 +2567,7 @@ export interface ProgramSelect<T extends boolean = true> {
   locationAddress?: T;
   pricing?: T;
   accessMode?: T;
+  salesClosed?: T;
   stripePaymentLink?: T;
   stripePriceId?: T;
   checkoutConsentMode?: T;

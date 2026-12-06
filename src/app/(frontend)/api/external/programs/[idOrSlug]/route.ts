@@ -144,6 +144,7 @@ export async function PATCH(
     }
     if (body.level !== undefined) data.level = body.level
     if (body.featured !== undefined) data.featured = body.featured
+    if (body.salesClosed !== undefined) data.salesClosed = body.salesClosed
 
     const program = await payload.update({
       collection: 'program',

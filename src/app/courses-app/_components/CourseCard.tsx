@@ -3,6 +3,7 @@ import type { Program } from '@/payload-types'
 import { t, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { formatPrice } from '@/utilities/formatPrice'
+import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { CourseLeadMagnet } from './CourseLeadMagnet'
 
 type CardMeta = {
@@ -43,9 +44,8 @@ export function CourseCard({
   // a sibling of the title link (cannot be nested inside a <Link>).
   const paidLocked =
     !leadMagnet &&
-    program.pricing === 'paid' &&
     !enrolled &&
-    (!!program.stripePriceId || typeof program.priceCents === 'number')
+    isProgramPurchasable(program)
 
   return (
     <div className="course-card">
@@ -87,6 +87,7 @@ export function CourseCard({
         ) : null}
         {program.accessMode !== 'lead-magnet' &&
         program.pricing === 'paid' &&
+        !program.salesClosed &&
         typeof program.priceCents === 'number' ? (
           <span className="course-card__price">
             {formatPrice(program.priceCents, program.currency ?? 'pln')}

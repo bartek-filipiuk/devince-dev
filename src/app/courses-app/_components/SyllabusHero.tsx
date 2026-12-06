@@ -5,6 +5,7 @@ import { getLocalizedPath } from '@/utilities/getLocale'
 import { formatPrice } from '@/utilities/formatPrice'
 import { CourseCheckoutButton } from './CourseCheckoutButton'
 import { CourseLeadMagnet } from './CourseLeadMagnet'
+import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { checkoutConsentKey, checkoutConsentLinks } from '../_lib/consentKey'
 
 type Meta = {
@@ -56,9 +57,11 @@ export function SyllabusHero({
   // Paid + not enrolled + purchasable → show the consent checkout CTA.
   const paidLocked =
     !leadMagnet &&
-    program.pricing === 'paid' &&
     !enrolled &&
-    (!!program.stripePriceId || typeof program.priceCents === 'number')
+    isProgramPurchasable(program)
+  // Closed edition, visitor did not buy it: say so instead of the fallback
+  // "start" link, which would only lead a non-buyer into the paywall.
+  const salesClosed = !leadMagnet && !enrolled && program.pricing === 'paid' && !!program.salesClosed
 
   // Zero-value chips carry no information (a cohort course pre-syllabus would
   // show „0 faz · 0 etapów · 0 hard-gate") — render only what exists.
@@ -91,6 +94,7 @@ export function SyllabusHero({
             <div className="cta">
               {!leadMagnet &&
               program.pricing === 'paid' &&
+              !program.salesClosed &&
               typeof program.priceCents === 'number' ? (
                 <span className="hero__price">
                   {formatPrice(program.priceCents, program.currency ?? 'pln')}
@@ -98,6 +102,8 @@ export function SyllabusHero({
               ) : null}
               {leadMagnet ? (
                 <CourseLeadMagnet slug={program.slug} locale={locale} />
+              ) : salesClosed ? (
+                <p className="cta__closed">{t(locale, 'courses.syllabus.salesClosed')}</p>
               ) : paidLocked ? (
                 <CourseCheckoutButton
                   slug={program.slug}

@@ -45,7 +45,7 @@ its `.real_value`; `.value` is masked.)
 | Route | Methods | Notes |
 |---|---|---|
 | `/programs` | POST | create a course/workshop/event |
-| `/programs/[idOrSlug]` | PATCH, DELETE | scalar fields: title, hero*, pricing, `priceCents`, `currency`, `stripePaymentLink`, `stripePriceId`, phases, outcomes, audience, requirements, level, … |
+| `/programs/[idOrSlug]` | PATCH, DELETE | scalar fields: title, hero*, pricing, `priceCents`, `currency`, `stripePaymentLink`, `stripePriceId`, `salesClosed`, phases, outcomes, audience, requirements, level, … |
 | `/programs/[idOrSlug]/layout` | PUT | main-site `layout` blocks (Tailwind/shadcn — NOT shown on the courses-app page) |
 | `/programs/[idOrSlug]/landing` | PUT | **course-native landing blocks** (shown on `courses.devince.dev/<slug>`, under the hero) |
 | `/lessons` | POST | create a lesson |
@@ -88,6 +88,10 @@ courses-app, so they're NOT used on the course page). Allowed `blockType`s + fie
   `priceCents` (+`currency`). Set it (`PATCH /programs/<id>` `{priceCents,currency}`)
   or the button hides. The checkout builds the Stripe line item from
   `stripePriceId` first, else inline `priceCents`+`currency`.
+- **Closing a finished edition**: `PATCH /programs/<id>` `{"salesClosed": true}`.
+  Checkout then refuses the program (400 `not purchasable`) and the course page
+  shows a "sales closed" note instead of the buy button. Price and buyers'
+  access stay untouched; set it back to `false` to reopen.
 - **Lesson teaser** = the lesson `why` field; it renders as a 2-line teaser on the
   public syllabus. `PATCH /lessons/<slug>` `{ "why": "..." }`.
 - **Localized**: write EN with `?locale=en`; PL is default.

@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { buildLineItem } from '@/utilities/checkoutLineItem'
 import { notifyEvent } from '@/utilities/notify'
+import { isProgramPurchasable } from '@/utilities/programPurchasable'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -76,11 +77,10 @@ export async function POST(req: NextRequest) {
   })
   const program = found.docs[0]
   if (!program) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  // Only paid programs with a way to price the line item are purchasable: a
-  // Stripe Price ID, or a numeric priceCents (+ currency) to build price_data.
-  const hasStripePrice = typeof program.stripePriceId === 'string' && program.stripePriceId.length > 0
-  const hasInlinePrice = typeof program.priceCents === 'number'
-  if (program.pricing !== 'paid' || (!hasStripePrice && !hasInlinePrice)) {
+  // Only paid, open programs with a way to price the line item are purchasable
+  // (a Stripe Price ID, or a numeric priceCents + currency for price_data).
+  // A closed edition (salesClosed) is refused here, not just hidden in the UI.
+  if (!isProgramPurchasable(program)) {
     return NextResponse.json({ error: 'not purchasable' }, { status: 400 })
   }
 

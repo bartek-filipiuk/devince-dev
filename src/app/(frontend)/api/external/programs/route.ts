@@ -127,6 +127,7 @@ export async function POST(request: NextRequest) {
         checkoutConsentMode: body.checkoutConsentMode,
       }),
       ...(body.featured !== undefined && { featured: body.featured }),
+      ...(body.salesClosed !== undefined && { salesClosed: body.salesClosed }),
     }
 
     const program = await payload.create({

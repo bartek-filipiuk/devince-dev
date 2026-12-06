@@ -61,6 +61,8 @@ export interface CreateProgramRequest extends BaseRequest {
   accessMode?: 'paid' | 'lead-magnet'
   checkoutConsentMode?: 'digital-content' | 'terms-only'
   featured?: boolean
+  // Closes sales of a finished edition; buyers keep access.
+  salesClosed?: boolean
 }
 
 export interface CreateProductRequest {
