@@ -152,4 +152,12 @@ describe('POST /api/courses/checkout', () => {
     expect(res.status).toBe(400)
     expect(sessionsCreate).not.toHaveBeenCalled()
   })
+
+  it('rejects a closed edition (salesClosed) even though it still has a price (400)', async () => {
+    const { POST } = await import('./route')
+    mockProgram({ ...PAID_PROGRAM, salesClosed: true })
+    const res = await POST(makeReq({ slug: 'kurs', consent: true, locale: 'pl' }))
+    expect(res.status).toBe(400)
+    expect(sessionsCreate).not.toHaveBeenCalled()
+  })
 })

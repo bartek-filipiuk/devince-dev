@@ -4,6 +4,7 @@ import { t, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { CourseCheckoutButton } from './CourseCheckoutButton'
 import { CourseLeadMagnet } from './CourseLeadMagnet'
+import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { checkoutConsentKey, checkoutConsentLinks } from '../_lib/consentKey'
 
 /**
@@ -32,9 +33,11 @@ export function CtaBand({
   // Paid + not enrolled + purchasable → show the consent checkout CTA.
   const paidLocked =
     !leadMagnet &&
-    program.pricing === 'paid' &&
     !enrolled &&
-    (!!program.stripePriceId || typeof program.priceCents === 'number')
+    isProgramPurchasable(program)
+  // Closed edition, visitor did not buy it: say so instead of the fallback
+  // "start" link, which would only lead a non-buyer into the paywall.
+  const salesClosed = !leadMagnet && !enrolled && program.pricing === 'paid' && !!program.salesClosed
 
   return (
     <div className="cta-band">
@@ -43,6 +46,8 @@ export function CtaBand({
       <div className="cta">
         {leadMagnet ? (
           <CourseLeadMagnet slug={program.slug} locale={locale} />
+        ) : salesClosed ? (
+          <p className="cta__closed">{t(locale, 'courses.syllabus.salesClosed')}</p>
         ) : paidLocked ? (
           <CourseCheckoutButton
             slug={program.slug}

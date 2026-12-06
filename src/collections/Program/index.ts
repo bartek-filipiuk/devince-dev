@@ -239,6 +239,20 @@ export const Program: CollectionConfig<'program'> = {
               },
             },
             {
+              // Closes sales of a finished edition without touching price or
+              // buyers' access: checkout refuses it and the buy buttons become a
+              // "sales closed" note. Enrolled users keep the course as before.
+              name: 'salesClosed',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Sprzedaż zamknięta',
+              admin: {
+                description: 'Zaznacz po zamknięciu zapisów: checkout odrzuca zakup, a strona kursu zamiast przycisku pokazuje „Zapisy zamknięte”. Kupujący zachowują dostęp.',
+                position: 'sidebar',
+                condition: (data) => data?.pricing === 'paid',
+              },
+            },
+            {
               name: 'stripePaymentLink',
               type: 'text',
               label: 'Stripe Payment Link (dla płatnych)',
