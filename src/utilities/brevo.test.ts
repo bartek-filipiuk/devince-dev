@@ -167,6 +167,14 @@ describe('purchase onboarding copy', () => {
     expect(body.htmlContent).toContain('7 dni')
   })
 
+  it('the AI-slop presale points at the pack in the panel and the refund dates', async () => {
+    const body = await send({ program: { slug: 'strona-bez-ai-slopu', title: 'Strona bez AI-slopu' } })
+    expect(body.subject).toContain('pakiet startowy')
+    expect(body.htmlContent).toContain('30 grudnia 2026')
+    expect(body.htmlContent).toContain('13 stycznia 2027')
+    expect(body.htmlContent).toContain('set-password?token=tok')
+  })
+
   it('any other program gets the generic copy with its title, escaped', async () => {
     const body = await send({ program: { slug: 'x', title: 'Kurs <b>' } })
     expect(body.subject).toBe('Masz dostęp: Kurs <b>')
