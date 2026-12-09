@@ -38,6 +38,11 @@ const EXTRA_TERMS_BY_SLUG: Record<string, { pl: string; en: string; href: string
     en: 'Service terms',
     href: 'https://security.devince.dev/regulamin.html#audyt',
   },
+  'strona-bez-ai-slopu': {
+    pl: 'Regulamin minikursu',
+    en: 'Course terms',
+    href: 'https://strony.devince.dev/regulamin.html',
+  },
 }
 
 export type ConsentLink = { href: string; label: string }

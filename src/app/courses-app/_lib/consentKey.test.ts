@@ -50,6 +50,17 @@ describe('checkout consent links', () => {
     expect(links[2].label).toBe('Regulamin kursu')
   })
 
+  it('AI-slop presale (terms-only) links its own course terms', () => {
+    const links = checkoutConsentLinks(
+      { slug: 'strona-bez-ai-slopu', checkoutConsentMode: 'terms-only' },
+      'pl',
+    )
+    expect(links[2]).toEqual({
+      href: 'https://strony.devince.dev/regulamin.html',
+      label: 'Regulamin minikursu',
+    })
+  })
+
   it('other terms-only programs get only the general documents', () => {
     const links = checkoutConsentLinks({ slug: 'x', checkoutConsentMode: 'terms-only' }, 'pl')
     expect(links).toHaveLength(2)
