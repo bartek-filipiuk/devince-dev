@@ -8,6 +8,7 @@ import { fulfillAppPurchase } from '@/utilities/appsFulfillment'
 import { onboardingFor } from '@/utilities/purchaseOnboarding'
 import { markOrderRefunded, recordOrder } from '@/utilities/orders'
 import { notifyEvent } from '@/utilities/notify'
+import { sendMetaPurchase } from '@/utilities/metaCapi'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -265,6 +266,32 @@ export async function POST(req: NextRequest) {
       // On mismatch verifyAmount already logged + alerted; skip the grant (clean
       // no-op — the stripe-events row + 200 still happen below).
       if (reconciled) {
+      // Order bump bought in the same session (stamped by /api/courses/checkout).
+      // Granted only when the session also carries expectedCents: then the bump's
+      // price is inside the total verifyAmount just checked; without it the check
+      // covered the main price alone. Looked up BEFORE the grant so an id that no
+      // longer resolves cannot throw inside the update and cost the main course.
+      const bumpIdRaw = session.metadata?.bumpProgramId
+      let bumpDoc: { id: number | string; slug?: string; title?: string } | null = null
+      if (bumpIdRaw && session.metadata?.expectedCents) {
+        try {
+          bumpDoc = (await payload.findByID({
+            collection: 'program',
+            id: Number.isNaN(Number(bumpIdRaw)) ? bumpIdRaw : Number(bumpIdRaw),
+            depth: 0,
+            overrideAccess: true,
+          })) as unknown as typeof bumpDoc
+        } catch (err) {
+          console.error(`[stripe webhook] bump program ${bumpIdRaw} lookup failed (session ${session.id}):`, err)
+        }
+      }
+      if (bumpIdRaw && !bumpDoc) {
+        await notifyEvent('bump_dropped', {
+          item: `bump ${bumpIdRaw} opłacony, ale NIE nadany (nadaj ręcznie)`,
+          orderId: session.id,
+          email,
+        })
+      }
       const found = await payload.find({
         collection: 'users',
         where: { email: { equals: email } },
@@ -284,7 +311,9 @@ export async function POST(req: NextRequest) {
 
       // Normalize + dedupe (idempotent against re-delivery of the same purchase).
       // The grant is the critical, idempotent side effect — do it first.
-      const purchases = addProgramToPurchases(user.purchases as never, programId as never)
+      // Main + bump in ONE update: there is no state with only one of them granted.
+      let purchases = addProgramToPurchases(user.purchases as never, programId as never)
+      if (bumpDoc) purchases = addProgramToPurchases(purchases as never, bumpDoc.id as never)
       await payload.update({
         collection: 'users',
         id: user.id,
@@ -306,10 +335,11 @@ export async function POST(req: NextRequest) {
       // Ledger row (never throws, own transaction). false = this session was
       // already recorded (re-delivery / second checkout event): the grant above
       // is idempotent, but the pings and emails below must not repeat.
+      const orderItem = bumpDoc ? `${programDoc?.slug}+${bumpDoc.slug}` : programDoc?.slug
       const fresh = await recordOrder(payload, {
         stripeSessionId: session.id,
         surface: 'courses',
-        item: programDoc?.slug,
+        item: orderItem,
         title: programDoc?.title,
         email,
         amountPaid: session.amount_total ?? undefined,
@@ -321,7 +351,7 @@ export async function POST(req: NextRequest) {
         // failing log/Discord POST can never break or roll back access.
         await notifyEvent('purchase', {
           surface: 'courses',
-          item: `program ${programIdRaw}`,
+          item: `program ${programIdRaw}${bumpDoc ? ` + bump ${bumpDoc.id}` : ''}`,
           amount: session.amount_total ?? undefined,
           currency: session.currency ?? 'pln',
           orderId: session.id,
@@ -330,7 +360,7 @@ export async function POST(req: NextRequest) {
         // Seller "you made a sale" email (best-effort, never throws).
         await sendSellerSaleNotification({
           surface: 'courses',
-          item: programDoc?.slug ?? `program ${programIdRaw}`,
+          item: orderItem ?? `program ${programIdRaw}`,
           amountCents: session.amount_total ?? undefined,
           currency: session.currency ?? undefined,
           buyerEmail: email,
@@ -405,6 +435,7 @@ export async function POST(req: NextRequest) {
             next,
             withdrawalConsentAt,
             program: { slug: programDoc?.slug, title: programDoc?.title },
+            bump: bumpDoc ? { title: bumpDoc.title } : undefined,
           })
         } catch (err) {
           console.error(
@@ -415,6 +446,15 @@ export async function POST(req: NextRequest) {
           // ping so the owner can recover delivery manually. Best-effort.
           await notifyEvent('email_failed', { kind: 'set-password', orderId: session.id, email })
         }
+
+        // Meta Conversions API Purchase: only when the buyer consented on the landing
+        // (metaConsent stamp). Inside `fresh` so a re-delivery never re-sends it;
+        // last, because it is the least important side effect. Never throws.
+        await sendMetaPurchase(
+          session,
+          email,
+          [programDoc?.slug, bumpDoc?.slug].filter((s): s is string => !!s),
+        )
       } else {
         // Already in the ledger: grant re-applied, notifications skipped. If the
         // buyer says no email arrived, resend the access link by hand.
@@ -687,6 +727,7 @@ export async function POST(req: NextRequest) {
         const session = sessions.data[0]
         const ndqsCourseId = session?.metadata?.ndqsCourseId
         const programIdRaw = session?.metadata?.programId
+        const bumpIdRaw = session?.metadata?.bumpProgramId
         const productIdRaw = session?.metadata?.productId
         const email =
           session?.customer_details?.email ?? session?.customer_email ?? undefined
@@ -741,8 +782,9 @@ export async function POST(req: NextRequest) {
                 typeof p === 'object' && p ? p.id : p,
               )
               // Compare by string so a numeric id and its string form both match.
-              const target = String(programId)
-              const next = ids.filter((id) => String(id) !== target)
+              // A full refund also takes back the order bump bought in the same session.
+              const targets = new Set([String(programId), ...(bumpIdRaw ? [String(bumpIdRaw)] : [])])
+              const next = ids.filter((id) => !targets.has(String(id)))
               if (next.length !== ids.length) {
                 await payload.update({
                   collection: 'users',
@@ -750,7 +792,11 @@ export async function POST(req: NextRequest) {
                   data: { purchases: next } as never,
                   overrideAccess: true,
                 })
-                await notifyEvent('refund', { item: `program ${programIdRaw}`, orderId: session?.id, email })
+                await notifyEvent('refund', {
+                  item: `program ${programIdRaw}${bumpIdRaw ? ` + bump ${bumpIdRaw}` : ''}`,
+                  orderId: session?.id,
+                  email,
+                })
               }
               // Tryb kohortowy: zdejmij membership przy refundzie. Best-effort,
               // idempotentne — brak membershipu to no-op. Poza gate'em na zmianę

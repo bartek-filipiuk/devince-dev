@@ -45,7 +45,7 @@ const BY_SLUG: Record<string, Onboarding> = {
     lead: 'Płatność za przedsprzedaż minikursu „Strona bez AI-slopu” doszła. Pakiet startowy jest już w panelu kursu.',
     steps: [
       'Dziś: ustaw hasło przyciskiem wyżej. W panelu czekają checklista 15 sygnałów AI-slopu, szablon briefu pod AI, instrukcja slop-verifier i design-verifier oraz 3 rozbiory przed i po.',
-      'Najpóźniej 30 grudnia 2026 w tym samym panelu pojawi się 6 lekcji wideo (2–3 h). Dam znać mailem.',
+      'Najpóźniej 30 grudnia 2026 w tym samym panelu pojawi się 6 lekcji wideo (około 75 minut). Dam znać mailem.',
       'Zwrot: 14 dni od zakupu na odstąpienie od umowy, a niezależnie od tego gwarancja zwrotu do 13 stycznia 2027. Wystarczy odpisać na tego maila. Regulamin: https://strony.devince.dev/regulamin.html',
     ],
     sellerTodo: [

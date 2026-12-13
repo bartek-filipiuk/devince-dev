@@ -43,6 +43,12 @@ const EXTRA_TERMS_BY_SLUG: Record<string, { pl: string; en: string; href: string
     en: 'Course terms',
     href: 'https://strony.devince.dev/regulamin.html',
   },
+  // Its order bump: sold under the same terms (section on the briefs pack).
+  'paczka-10-briefow-branzowych': {
+    pl: 'Regulamin minikursu',
+    en: 'Course terms',
+    href: 'https://strony.devince.dev/regulamin.html',
+  },
 }
 
 export type ConsentLink = { href: string; label: string }

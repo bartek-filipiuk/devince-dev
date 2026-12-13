@@ -38,6 +38,9 @@ vi.mock('payload', () => ({
 // so importing the route doesn't pull the whole CMS into the test.
 vi.mock('@payload-config', () => ({ default: Promise.resolve({}) }))
 
+const notifyEvent = vi.fn(async () => {})
+vi.mock('@/utilities/notify', () => ({ notifyEvent }))
+
 // ── helpers ────────────────────────────────────────────────────────────────
 
 function makeReq(body: Record<string, unknown>): NextRequest {
@@ -159,5 +162,165 @@ describe('POST /api/courses/checkout', () => {
     const res = await POST(makeReq({ slug: 'kurs', consent: true, locale: 'pl' }))
     expect(res.status).toBe(400)
     expect(sessionsCreate).not.toHaveBeenCalled()
+  })
+})
+
+// ── order bump + Meta consent ──────────────────────────────────────────────
+
+const MAIN = {
+  id: 23,
+  title: 'Strona bez AI-slopu',
+  slug: 'strona-bez-ai-slopu',
+  pricing: 'paid',
+  priceCents: 4700,
+  currency: 'pln',
+  checkoutConsentMode: 'terms-only',
+}
+const BUMP = {
+  id: 30,
+  title: 'Paczka 10 gotowych briefów i promptów dla polskich branż',
+  slug: 'paczka-10-briefow-branzowych',
+  pricing: 'paid',
+  priceCents: 2700,
+  currency: 'pln',
+}
+
+/** find() answers by the slug in the where clause, like the DB would. */
+function mockPrograms(...programs: Array<Record<string, unknown>>) {
+  find.mockImplementation(async ({ where }: { where: { slug: { equals: string } } }) => ({
+    docs: programs.filter((p) => p.slug === where.slug.equals),
+  }))
+}
+
+function landingForm(body: string, origin: string | null = 'https://strony.devince.dev') {
+  return new NextRequest('http://localhost/api/courses/checkout', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      'user-agent': 'Mozilla/5.0 test',
+      ...(origin ? { origin } : {}),
+    },
+    body,
+  })
+}
+
+const BASE = 'slug=strona-bez-ai-slopu&consent=on&locale=pl'
+const amounts = (arg: { line_items: Array<{ price_data?: { unit_amount: number } }> }) =>
+  arg.line_items.map((li) => li.price_data?.unit_amount)
+
+describe('POST /api/courses/checkout — order bump', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+    sessionsCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' })
+  })
+
+  it('main course alone: one 47 zł line item, expectedCents stamped, no bump metadata', async () => {
+    const { POST } = await import('./route')
+    mockPrograms(MAIN, BUMP)
+    const res = await POST(landingForm(BASE))
+    expect(res.status).toBe(303)
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(amounts(arg)).toEqual([4700])
+    expect(arg.metadata.expectedCents).toBe('4700')
+    expect(arg.metadata.expectedCurrency).toBe('pln')
+    expect(arg.metadata.bumpProgramId).toBeUndefined()
+  })
+
+  it('main + bump: two line items from DB prices, expectedCents 7400, bump stamped', async () => {
+    const { POST } = await import('./route')
+    mockPrograms(MAIN, BUMP)
+    const res = await POST(landingForm(`${BASE}&bumpSlug=paczka-10-briefow-branzowych`))
+    expect(res.status).toBe(303)
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(amounts(arg)).toEqual([4700, 2700])
+    expect(arg.metadata.expectedCents).toBe('7400')
+    expect(arg.metadata.programId).toBe('23')
+    expect(arg.metadata.bumpProgramId).toBe('30')
+    expect(arg.metadata.bumpSlug).toBe('paczka-10-briefow-branzowych')
+  })
+
+  it('a bumpSlug outside the allowlist is ignored: main course only', async () => {
+    const { POST } = await import('./route')
+    const other = { ...BUMP, id: 31, slug: 'drogi-kurs', priceCents: 99900 }
+    mockPrograms(MAIN, BUMP, other)
+    const res = await POST(landingForm(`${BASE}&bumpSlug=drogi-kurs`))
+    expect(res.status).toBe(303)
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(amounts(arg)).toEqual([4700])
+    expect(arg.metadata.bumpProgramId).toBeUndefined()
+  })
+
+  it('allowed bump that is unpublished or closed drops out with an alert; main still sells', async () => {
+    const { POST } = await import('./route')
+    for (const programs of [[MAIN], [MAIN, { ...BUMP, salesClosed: true }]]) {
+      vi.clearAllMocks()
+      sessionsCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' })
+      mockPrograms(...programs)
+      const res = await POST(landingForm(`${BASE}&bumpSlug=paczka-10-briefow-branzowych`))
+      expect(res.status).toBe(303)
+      const arg = sessionsCreate.mock.calls[0][0]
+      expect(amounts(arg)).toEqual([4700])
+      expect(arg.metadata.expectedCents).toBe('4700')
+      expect(notifyEvent).toHaveBeenCalledWith('bump_dropped', expect.anything())
+    }
+  })
+
+  it('a main program priced by Stripe Price ID never takes a bump (total would be unverifiable)', async () => {
+    const { POST } = await import('./route')
+    mockPrograms({ ...MAIN, stripePriceId: 'price_1' }, BUMP)
+    await POST(landingForm(`${BASE}&bumpSlug=paczka-10-briefow-branzowych`))
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(arg.line_items).toHaveLength(1)
+    expect(arg.metadata.expectedCents).toBeUndefined()
+    expect(arg.metadata.bumpProgramId).toBeUndefined()
+  })
+})
+
+describe('POST /api/courses/checkout — Meta consent', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+    sessionsCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' })
+    mockPrograms(MAIN, BUMP)
+  })
+
+  const FBP = 'fb.1.1765650000000.1234567890'
+  const FBC = 'fb.1.1765650000000.IwAR-abc_DEF.123'
+
+  it('metaConsent=1 from the landing stamps consent, fbp, fbc and the user agent', async () => {
+    const { POST } = await import('./route')
+    await POST(landingForm(`${BASE}&metaConsent=1&fbp=${FBP}&fbc=${FBC}`))
+    const md = sessionsCreate.mock.calls[0][0].metadata
+    expect(md.metaConsent).toBe('1')
+    expect(md.metaFbp).toBe(FBP)
+    expect(md.metaFbc).toBe(FBC)
+    expect(md.metaUa).toBe('Mozilla/5.0 test')
+  })
+
+  it('no consent: no Meta data at all, even when cookies are posted', async () => {
+    const { POST } = await import('./route')
+    await POST(landingForm(`${BASE}&metaConsent=&fbp=${FBP}&fbc=${FBC}`))
+    const md = sessionsCreate.mock.calls[0][0].metadata
+    for (const k of ['metaConsent', 'metaFbp', 'metaFbc', 'metaUa']) expect(md[k]).toBeUndefined()
+  })
+
+  it('consent asserted by any other origin (or none) is ignored', async () => {
+    const { POST } = await import('./route')
+    for (const origin of ['https://evil.example', null]) {
+      sessionsCreate.mockClear()
+      await POST(landingForm(`${BASE}&metaConsent=1&fbp=${FBP}`, origin))
+      expect(sessionsCreate.mock.calls[0][0].metadata.metaConsent).toBeUndefined()
+    }
+  })
+
+  it('malformed or oversized cookies are dropped, consent kept', async () => {
+    const { POST } = await import('./route')
+    const longFbc = `fb.1.1.${'a'.repeat(600)}`
+    await POST(landingForm(`${BASE}&metaConsent=1&fbp=x%3Cscript%3E&fbc=${longFbc}`))
+    const md = sessionsCreate.mock.calls[0][0].metadata
+    expect(md.metaConsent).toBe('1')
+    expect(md.metaFbp).toBeUndefined()
+    expect(md.metaFbc).toBeUndefined()
   })
 })

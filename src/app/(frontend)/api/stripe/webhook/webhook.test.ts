@@ -21,8 +21,9 @@
  *   notifyEvent) are mocked so we assert ONLY the grant/skip decision + alerts.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
+import { createHash } from 'node:crypto'
 
 // ── stripe mock (hoisted) ───────────────────────────────────────────────────
 
@@ -917,5 +918,184 @@ describe('orders ledger', () => {
       expect.objectContaining({ collection: 'orders', id: 1, data: expect.objectContaining({ refundedAmount: 24900 }) }),
     )
     expect(notifyEvent).toHaveBeenCalledWith('refund', expect.objectContaining({ item: expect.stringContaining('częściowy') }))
+  })
+})
+
+// ── order bump + Meta Conversions API ───────────────────────────────────────
+
+describe('order bump + Meta CAPI Purchase', () => {
+  const MAIN = { id: 23, slug: 'strona-bez-ai-slopu', title: 'Strona bez AI-slopu', priceCents: 4700, currency: 'pln' }
+  const BUMP = { id: 30, slug: 'paczka-10-briefow-branzowych', title: 'Paczka 10 briefów', priceCents: 2700, currency: 'pln' }
+  const fetchMock = vi.fn()
+  const sha = (s: string) => createHash('sha256').update(s).digest('hex')
+
+  function bumpSession(over: Record<string, unknown> = {}, md: Record<string, string> = {}) {
+    return courseSession({
+      id: 'cs_bump_1',
+      amount_total: 7400,
+      customer_details: { email: ' Buyer@Example.com ' },
+      metadata: {
+        programId: '23',
+        bumpProgramId: '30',
+        bumpSlug: 'paczka-10-briefow-branzowych',
+        expectedCents: '7400',
+        expectedCurrency: 'pln',
+        termsConsentAt: '2026-12-13T00:00:00Z',
+        ...md,
+      },
+      ...over,
+    })
+  }
+  const CONSENT = { metaConsent: '1', metaFbp: 'fb.1.1765650000000.123', metaUa: 'Mozilla/5.0 test' }
+
+  beforeEach(() => {
+    process.env.META_PIXEL_ID = '1160482019688244'
+    process.env.META_CAPI_TOKEN = 'capi_tok'
+    delete process.env.META_CAPI_TEST_CODE
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue(new Response('{"events_received":1}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    setFindByID({ 'program:23': MAIN, 'program:30': BUMP })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    delete process.env.META_PIXEL_ID
+    delete process.env.META_CAPI_TOKEN
+    delete process.env.META_CAPI_TEST_CODE
+  })
+
+  const grantedIds = () =>
+    update.mock.calls
+      .filter(([a]) => (a as { collection: string }).collection === 'users')
+      .map(([a]) => (a as { data: { purchases: unknown[] } }).data.purchases)
+
+  it('grants main + bump in ONE users update', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [16] } })
+    stageEvent(completedEvent(bumpSession()))
+    expect((await POST(makeReq())).status).toBe(200)
+    expect(grantedIds()).toEqual([[16, 23, 30]])
+  })
+
+  it('bumpProgramId without a stamped expectedCents grants the main course only and alerts', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    const s = bumpSession()
+    delete (s.metadata as Record<string, string>).expectedCents
+    stageEvent(completedEvent(s))
+    await POST(makeReq())
+    expect(grantedIds()).toEqual([[23]])
+    expect(notifyEvent).toHaveBeenCalledWith('bump_dropped', expect.anything())
+  })
+
+  it('a bump id that no longer resolves still grants the main course and alerts', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    setFindByID({ 'program:23': MAIN })
+    stageEvent(completedEvent(bumpSession()))
+    await POST(makeReq())
+    expect(grantedIds()).toEqual([[23]])
+    expect(notifyEvent).toHaveBeenCalledWith('bump_dropped', expect.anything())
+  })
+
+  it('with consent: sends one Purchase with hashed email, value 74, both content ids', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, CONSENT)))
+    await POST(makeReq())
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://graph.facebook.com/v26.0/1160482019688244/events')
+    expect(url).not.toContain('capi_tok')
+    const body = JSON.parse(init.body)
+    const ev = body.data[0]
+    expect(body.access_token).toBe('capi_tok')
+    expect(body.test_event_code).toBeUndefined()
+    expect(ev.event_name).toBe('Purchase')
+    expect(ev.event_id).toBe('cs_bump_1')
+    expect(ev.action_source).toBe('website')
+    expect(ev.user_data.em).toEqual([sha('buyer@example.com')])
+    expect(ev.user_data.fbp).toBe('fb.1.1765650000000.123')
+    expect(ev.user_data.client_user_agent).toBe('Mozilla/5.0 test')
+    expect(ev.custom_data).toEqual({
+      currency: 'PLN',
+      value: 74,
+      content_ids: ['strona-bez-ai-slopu', 'paczka-10-briefow-branzowych'],
+      content_type: 'product',
+    })
+  })
+
+  it('main course alone with consent: value 47', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(
+      completedEvent(
+        courseSession({
+          amount_total: 4700,
+          metadata: { programId: '23', expectedCents: '4700', expectedCurrency: 'pln', ...CONSENT },
+        }),
+      ),
+    )
+    await POST(makeReq())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).data[0].custom_data.value).toBe(47)
+  })
+
+  it('META_CAPI_TEST_CODE is passed as test_event_code', async () => {
+    const { POST } = await import('./route')
+    process.env.META_CAPI_TEST_CODE = 'TEST123'
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, CONSENT)))
+    await POST(makeReq())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).test_event_code).toBe('TEST123')
+  })
+
+  it('without consent: no request to Meta', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, { metaFbp: 'fb.1.1.1' })))
+    await POST(makeReq())
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(grantedIds()).toEqual([[23, 30]])
+  })
+
+  it('without META_CAPI_TOKEN: no request to Meta', async () => {
+    const { POST } = await import('./route')
+    delete process.env.META_CAPI_TOKEN
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, CONSENT)))
+    await POST(makeReq())
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a Meta network error does not break the grant or the 200', async () => {
+    const { POST } = await import('./route')
+    fetchMock.mockRejectedValue(new Error('ECONNRESET'))
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, CONSENT)))
+    const res = await POST(makeReq())
+    expect(res.status).toBe(200)
+    expect(grantedIds()).toEqual([[23, 30]])
+    expect(sendCourseAccessEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ bump: { title: 'Paczka 10 briefów' } }),
+    )
+  })
+
+  it('re-delivered session (already in the ledger): grant re-applied, Purchase NOT re-sent', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] }, order: { id: 1 } })
+    stageEvent(completedEvent(bumpSession({}, CONSENT)))
+    await POST(makeReq())
+    expect(grantedIds()).toEqual([[23, 30]])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('full refund revokes both the main course and the bump', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [16, 23, 30] } })
+    sessionsList.mockResolvedValue({ data: [bumpSession()] })
+    stageEvent(refundedEvent({ payment_intent: 'pi_1', amount_refunded: 7400 }))
+    await POST(makeReq())
+    expect(grantedIds()).toEqual([[16]])
   })
 })
