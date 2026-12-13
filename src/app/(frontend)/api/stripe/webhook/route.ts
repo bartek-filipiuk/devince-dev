@@ -51,6 +51,15 @@ function getStripe(): Stripe {
  * log via notifyEvent) AND a console.error, then returns false so the caller
  * skips the grant. NEVER throws — a thrown error here would 500 the webhook.
  */
+/** The amount + currency the checkout route stamped into the session, when it did. */
+function stampedExpected(session: Stripe.Checkout.Session): { cents: number; currency: string } | null {
+  const cents = Number(session.metadata?.expectedCents)
+  const currency = session.metadata?.expectedCurrency
+  return Number.isFinite(cents) && cents > 0 && typeof currency === 'string' && currency
+    ? { cents, currency }
+    : null
+}
+
 async function verifyAmount(
   session: Stripe.Checkout.Session,
   item: { priceCents?: unknown; currency?: unknown; stripePriceId?: unknown } | null,
@@ -88,11 +97,10 @@ async function verifyAmount(
     // to `item.priceCents` would make this gate a no-op for every tier purchase).
     // Falls back to the item fields for back-compat with old sessions (pre-stamp)
     // and Payment Links that don't go through our checkout route.
-    const metaCents = Number(session.metadata?.expectedCents)
-    const metaCurrency = session.metadata?.expectedCurrency
-    if (Number.isFinite(metaCents) && metaCents > 0 && typeof metaCurrency === 'string' && metaCurrency) {
-      expected = metaCents
-      expectedCurrency = metaCurrency
+    const stamped = stampedExpected(session)
+    if (stamped) {
+      expected = stamped.cents
+      expectedCurrency = stamped.currency
     } else if (typeof item.priceCents === 'number') {
       expected = item.priceCents
       expectedCurrency = typeof item.currency === 'string' ? item.currency : 'pln'
@@ -267,23 +275,22 @@ export async function POST(req: NextRequest) {
       // no-op — the stripe-events row + 200 still happen below).
       if (reconciled) {
       // Order bump bought in the same session (stamped by /api/courses/checkout).
-      // Granted only when the session also carries expectedCents: then the bump's
-      // price is inside the total verifyAmount just checked; without it the check
-      // covered the main price alone. Looked up BEFORE the grant so an id that no
-      // longer resolves cannot throw inside the update and cost the main course.
+      // Granted only when verifyAmount checked the stamped total (stampedExpected):
+      // then the bump's price was inside it; otherwise the check covered the main
+      // price alone. Looked up BEFORE the grant so a deleted bump (null via
+      // disableErrors) cannot throw inside the update and cost the main course.
+      // A DB error still throws: 500, Stripe retries, the grant is idempotent.
       const bumpIdRaw = session.metadata?.bumpProgramId
-      let bumpDoc: { id: number | string; slug?: string; title?: string } | null = null
-      if (bumpIdRaw && session.metadata?.expectedCents) {
-        try {
-          bumpDoc = (await payload.findByID({
-            collection: 'program',
-            id: Number.isNaN(Number(bumpIdRaw)) ? bumpIdRaw : Number(bumpIdRaw),
-            depth: 0,
-            overrideAccess: true,
-          })) as unknown as typeof bumpDoc
-        } catch (err) {
-          console.error(`[stripe webhook] bump program ${bumpIdRaw} lookup failed (session ${session.id}):`, err)
-        }
+      type BumpDoc = { id: number | string; slug?: string; title?: string }
+      let bumpDoc: BumpDoc | null = null
+      if (bumpIdRaw && stampedExpected(session)) {
+        bumpDoc = (await payload.findByID({
+          collection: 'program',
+          id: Number.isNaN(Number(bumpIdRaw)) ? bumpIdRaw : Number(bumpIdRaw),
+          depth: 0,
+          overrideAccess: true,
+          disableErrors: true,
+        })) as unknown as BumpDoc | null
       }
       if (bumpIdRaw && !bumpDoc) {
         await notifyEvent('bump_dropped', {

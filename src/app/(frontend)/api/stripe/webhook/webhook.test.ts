@@ -1081,6 +1081,40 @@ describe('order bump + Meta CAPI Purchase', () => {
     )
   })
 
+  it('a DB error while loading the bump throws (500, Stripe retries) before any grant', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    findByID.mockImplementation(async ({ id }: { id: unknown }) => {
+      if (id === 30) throw new Error('connection reset')
+      return MAIN
+    })
+    stageEvent(completedEvent(bumpSession()))
+    const outcome = await POST(makeReq()).then(
+      (r) => r.status,
+      () => 'threw',
+    )
+    expect([500, 'threw']).toContain(outcome)
+    expect(grantedIds()).toEqual([])
+  })
+
+  it('promo code on a bump order: paid + discount covering the total grants both', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(
+      completedEvent(bumpSession({ amount_total: 6660, total_details: { amount_discount: 740 } })),
+    )
+    await POST(makeReq())
+    expect(grantedIds()).toEqual([[23, 30]])
+  })
+
+  it('consent stamp without a user agent: no request to Meta (it would be rejected)', async () => {
+    const { POST } = await import('./route')
+    setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+    stageEvent(completedEvent(bumpSession({}, { metaConsent: '1' })))
+    await POST(makeReq())
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('re-delivered session (already in the ledger): grant re-applied, Purchase NOT re-sent', async () => {
     const { POST } = await import('./route')
     setFind({ user: { id: 5, email: BUYER, purchases: [] }, order: { id: 1 } })

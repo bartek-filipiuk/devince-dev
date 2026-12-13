@@ -45,7 +45,7 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
 /**
  * Best-effort Purchase event. NEVER throws and is bounded by a 3 s timeout: the
  * webhook awaits it after the grant, and a Meta outage must not cost a retry storm.
- * No-op without the consent stamp, without META_PIXEL_ID/META_CAPI_TOKEN, or without an email.
+ * No-op without the consent stamp (and its user agent), without META_PIXEL_ID/META_CAPI_TOKEN, or without an email.
  */
 export async function sendMetaPurchase(
   session: Stripe.Checkout.Session,
@@ -55,7 +55,8 @@ export async function sendMetaPurchase(
   const md = session.metadata ?? {}
   const pixelId = process.env.META_PIXEL_ID
   const token = process.env.META_CAPI_TOKEN
-  if (md.metaConsent !== '1' || !pixelId || !token || !email) return
+  // No user agent: Meta rejects a website event without client_user_agent, so do not send one.
+  if (md.metaConsent !== '1' || !md.metaUa || !pixelId || !token || !email) return
   try {
     const testCode = process.env.META_CAPI_TEST_CODE
     const body = {
@@ -71,7 +72,7 @@ export async function sendMetaPurchase(
             em: [sha256(email.trim().toLowerCase())],
             ...(md.metaFbp ? { fbp: md.metaFbp } : {}),
             ...(md.metaFbc ? { fbc: md.metaFbc } : {}),
-            ...(md.metaUa ? { client_user_agent: md.metaUa } : {}),
+            client_user_agent: md.metaUa,
           },
           custom_data: {
             currency: (session.currency ?? 'pln').toUpperCase(),

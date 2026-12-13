@@ -93,8 +93,10 @@ export async function POST(req: NextRequest) {
 
   // Order bump: an optional second line item, only the pair listed in orderBump.ts,
   // priced from the DB. Both prices must be inline (priceCents) so the expected
-  // total below covers both. A bump that cannot be sold right now drops out with an
-  // alert and the main course still sells: Stripe's page shows exactly what is paid.
+  // total below covers both, and the bump must take the same consent as the main
+  // program: the session records one consent stamp for the whole order. A bump that
+  // cannot be sold right now drops out with an alert and the main course still
+  // sells: Stripe's page shows exactly what is paid.
   const inlineMain = typeof program.priceCents === 'number' && !program.stripePriceId
   let bump: typeof program | null = null
   const bumpOk = allowedBumpSlug(slug, bumpSlug)
@@ -114,7 +116,8 @@ export async function POST(req: NextRequest) {
       isProgramPurchasable(b) &&
       typeof b.priceCents === 'number' &&
       !b.stripePriceId &&
-      (b.currency ?? 'pln') === (program.currency ?? 'pln')
+      (b.currency ?? 'pln') === (program.currency ?? 'pln') &&
+      (b.checkoutConsentMode ?? 'digital-content') === (program.checkoutConsentMode ?? 'digital-content')
     ) {
       bump = b
     } else {

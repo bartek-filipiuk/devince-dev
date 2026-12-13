@@ -183,6 +183,7 @@ const BUMP = {
   pricing: 'paid',
   priceCents: 2700,
   currency: 'pln',
+  checkoutConsentMode: 'terms-only',
 }
 
 /** find() answers by the slug in the where clause, like the DB would. */
@@ -262,6 +263,25 @@ describe('POST /api/courses/checkout — order bump', () => {
       const arg = sessionsCreate.mock.calls[0][0]
       expect(amounts(arg)).toEqual([4700])
       expect(arg.metadata.expectedCents).toBe('4700')
+      expect(notifyEvent).toHaveBeenCalledWith('bump_dropped', expect.anything())
+    }
+  })
+
+  it('a bump with a different consent mode, currency or a Stripe Price ID drops out', async () => {
+    const { POST } = await import('./route')
+    const variants = [
+      { ...BUMP, checkoutConsentMode: 'digital-content' },
+      { ...BUMP, currency: 'eur' },
+      { ...BUMP, stripePriceId: 'price_bump' },
+    ]
+    for (const bad of variants) {
+      vi.clearAllMocks()
+      sessionsCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' })
+      mockPrograms(MAIN, bad)
+      await POST(landingForm(`${BASE}&bumpSlug=paczka-10-briefow-branzowych`))
+      const arg = sessionsCreate.mock.calls[0][0]
+      expect(amounts(arg)).toEqual([4700])
+      expect(arg.metadata.bumpProgramId).toBeUndefined()
       expect(notifyEvent).toHaveBeenCalledWith('bump_dropped', expect.anything())
     }
   })
