@@ -6,6 +6,7 @@ import { courseMeta } from '@/utilities/courseMeta'
 import { courseStatus, compareStorefront, progressFor } from '@/utilities/courseProgress'
 import { getLocale } from '@/utilities/getLocale.server'
 import { t } from '@/i18n'
+import { isBumpOnly } from '@/utilities/orderBump'
 import { CourseCard } from './_components/CourseCard'
 import { Pagination } from './_components/Pagination'
 
@@ -48,7 +49,8 @@ export default async function CoursesStorefront({
     depth: 0,
     locale,
   })
-  const allCourses = res.docs
+  // A program sold only as an order bump is not a storefront product of its own.
+  const allCourses = res.docs.filter((p) => !isBumpOnly(p.slug) || isAdmin || purchasedIds.has(p.id))
 
   const programIds = allCourses.map((p) => p.id)
   const lessonsByProgram = new Map<number, Array<Record<string, unknown>>>()

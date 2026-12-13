@@ -263,6 +263,8 @@ export async function sendCourseAccessEmail(args: {
   withdrawalConsentAt?: string
   // Picks the per-product "what happens next" copy (purchaseOnboarding.ts).
   program?: { slug?: string; title?: string }
+  // Order bump bought in the same checkout: one extra "co dalej" line.
+  bump?: { title?: string }
 }) {
   // Course access mails are Polish-only for now (the courses surface is PL); the
   // consent block is built in PL to match. If/when EN courses ship, thread a
@@ -274,9 +276,12 @@ export async function sendCourseAccessEmail(args: {
     ? buildConsentLine(locale, args.withdrawalConsentAt)
     : ''
   const ob = onboardingFor(args.program?.slug, args.program?.title)
+  const obSteps = args.bump?.title
+    ? [...ob.steps, `W tym samym panelu masz już też „${args.bump.title}”.`]
+    : ob.steps
   const templateId = process.env.BREVO_COURSE_ACCESS_TEMPLATE_ID
   // A product with its own "co dalej" always gets our copy; the Brevo template is the generic look.
-  if (templateId && ob.steps.length === 0) {
+  if (templateId && obSteps.length === 0) {
     return sendTransactionalEmail({
       to: args.to,
       templateId: Number(templateId),
@@ -286,8 +291,8 @@ export async function sendCourseAccessEmail(args: {
   const linkNote = args.isNew
     ? `Link działa ${ACCESS_LINK_DAYS} dni. Jeśli wygaśnie, odpisz na tego maila, wyślę nowy.`
     : `Masz już konto: możesz się zalogować jak zwykle albo ustawić nowe hasło tym linkiem (działa ${ACCESS_LINK_DAYS} dni).`
-  const steps = ob.steps.length
-    ? `<p style="margin:24px 0 8px"><strong>Co dalej</strong></p><ol style="padding-left:20px;margin:0">${ob.steps
+  const steps = obSteps.length
+    ? `<p style="margin:24px 0 8px"><strong>Co dalej</strong></p><ol style="padding-left:20px;margin:0">${obSteps
         .map((s) => `<li style="margin:0 0 8px">${esc(s)}</li>`)
         .join('')}</ol>`
     : ''

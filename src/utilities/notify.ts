@@ -30,6 +30,9 @@ export type EventKind =
   // to revoke — this is purely informational so the owner sees the abandoned
   // attempt. Payload: { item, email }.
   | 'payment_failed'
+  // An allowed order bump could not be added at checkout (unpublished, closed,
+  // or priced differently from the main program). The main course still sold.
+  | 'bump_dropped'
 
 /**
  * Build the human-readable Discord line for an event. Pure + total: it reads
@@ -103,6 +106,8 @@ export function formatDiscord(kind: EventKind, payload: Record<string, unknown>)
       // Async payment (P24/BLIK/bank transfer) attempt that did not settle. No
       // grant existed, so this is informational only.
       return join(['❌ **Płatność async nieudana**', item, orderId])
+    case 'bump_dropped':
+      return join(['⚠️ **Order bump pominięty**', item, orderId])
     default:
       return join([String(kind), item, money, orderId])
   }

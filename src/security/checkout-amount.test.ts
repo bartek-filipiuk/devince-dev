@@ -292,3 +292,52 @@ describe('(b) webhook verifyAmount — underpaid session gets no fulfillment', (
     )
   })
 })
+
+describe('(c) order bump — the verified total covers BOTH programs', () => {
+  it('a bump session that paid only the main price grants nothing (not even the main course)', async () => {
+    const { POST } = await import('../app/(frontend)/api/stripe/webhook/route')
+    vi.clearAllMocks()
+    constructEvent.mockReturnValue({
+      id: 'evt_bump_underpaid',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_bump_1',
+          payment_status: 'paid',
+          amount_total: 4700, // main only, bump (27 zł) not paid
+          currency: 'pln',
+          customer_details: { email: 'buyer@example.com' },
+          metadata: {
+            programId: '23',
+            bumpProgramId: '30',
+            expectedCents: '7400',
+            expectedCurrency: 'pln',
+            termsConsentAt: '2026-12-13T00:00:00Z',
+          },
+        },
+      },
+    })
+    find.mockResolvedValue({ docs: [] })
+    findByID.mockImplementation(async ({ id }: { id: number }) =>
+      id === 23
+        ? { id: 23, slug: 'strona-bez-ai-slopu', priceCents: 4700, currency: 'pln' }
+        : { id: 30, slug: 'paczka-10-briefow-branzowych', priceCents: 2700, currency: 'pln' },
+    )
+
+    const res = await POST(
+      new NextRequest('http://localhost/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'sig', 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    )
+
+    expect(res.status).toBe(200)
+    expect(update).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ collection: 'users' }))
+    expect(notifyEvent).toHaveBeenCalledWith(
+      'payment_mismatch',
+      expect.objectContaining({ paid: 4700, expected: 7400 }),
+    )
+  })
+})

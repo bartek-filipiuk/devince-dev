@@ -5,6 +5,8 @@ import configPromise from '@payload-config'
 import { buildLineItem } from '@/utilities/checkoutLineItem'
 import { notifyEvent } from '@/utilities/notify'
 import { isProgramPurchasable } from '@/utilities/programPurchasable'
+import { allowedBumpSlug } from '@/utilities/orderBump'
+import { metaCheckoutMetadata } from '@/utilities/metaCapi'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -26,6 +28,9 @@ export async function POST(req: NextRequest) {
   let consent: unknown
   let locale: unknown
   let newsletter: unknown
+  let bumpSlug: unknown
+  // Meta pixel consent + cookies, posted only by a landing's form (see metaCapi.ts).
+  let meta: { consent: unknown; fbp: unknown; fbc: unknown } = { consent: undefined, fbp: undefined, fbc: undefined }
   // Two entry shapes, one legal gate:
   //  - JSON: the platform's own checkout buttons (fetch → { url } response).
   //  - form POST: external landings (e.g. stronaw5dni.pl) submit a plain HTML
@@ -43,8 +48,10 @@ export async function POST(req: NextRequest) {
       consent = c === 'on' || c === 'true' ? true : c
       locale = form.get('locale')
       newsletter = form.get('newsletter') === 'on' ? true : undefined
+      bumpSlug = form.get('bumpSlug')
+      meta = { consent: form.get('metaConsent'), fbp: form.get('fbp'), fbc: form.get('fbc') }
     } else {
-      ;({ slug, consent, locale, newsletter } = await req.json())
+      ;({ slug, consent, locale, newsletter, bumpSlug } = await req.json())
     }
   } catch {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 })
@@ -84,6 +91,46 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'not purchasable' }, { status: 400 })
   }
 
+  // Order bump: an optional second line item, only the pair listed in orderBump.ts,
+  // priced from the DB. Both prices must be inline (priceCents) so the expected
+  // total below covers both, and the bump must take the same consent as the main
+  // program: the session records one consent stamp for the whole order. A bump that
+  // cannot be sold right now drops out with an alert and the main course still
+  // sells: Stripe's page shows exactly what is paid.
+  const inlineMain = typeof program.priceCents === 'number' && !program.stripePriceId
+  let bump: typeof program | null = null
+  const bumpOk = allowedBumpSlug(slug, bumpSlug)
+  if (bumpOk) {
+    const b = (
+      await payload.find({
+        collection: 'program',
+        where: { slug: { equals: bumpOk } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: false,
+      })
+    ).docs[0]
+    if (
+      b &&
+      inlineMain &&
+      isProgramPurchasable(b) &&
+      typeof b.priceCents === 'number' &&
+      !b.stripePriceId &&
+      (b.currency ?? 'pln') === (program.currency ?? 'pln') &&
+      (b.checkoutConsentMode ?? 'digital-content') === (program.checkoutConsentMode ?? 'digital-content')
+    ) {
+      bump = b
+    } else {
+      await notifyEvent('bump_dropped', { surface: 'courses', item: `${slug} + ${bumpOk}` })
+    }
+  } else if (typeof bumpSlug === 'string' && bumpSlug) {
+    console.warn(`[courses checkout] ignored bumpSlug ${JSON.stringify(bumpSlug.slice(0, 80))} for ${slug}`)
+  }
+  // The exact amount this route priced, for the webhook's verifyAmount (same as the
+  // apps checkout). Stamped on every inline-priced session, so a later price change
+  // cannot refuse the grant of a session opened at the old price.
+  const expectedCents = inlineMain ? (program.priceCents as number) + (bump?.priceCents ?? 0) : null
+
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
     line_items: [
@@ -97,6 +144,15 @@ export async function POST(req: NextRequest) {
         currency: program.currency ?? 'pln',
         stripePriceId: program.stripePriceId,
       }),
+      ...(bump
+        ? [
+            buildLineItem({
+              title: bump.title,
+              priceCents: bump.priceCents as number,
+              currency: bump.currency ?? 'pln',
+            }),
+          ]
+        : []),
     ],
     metadata: {
       // The webhook's course branch keys on `programId` to grant access.
@@ -118,6 +174,17 @@ export async function POST(req: NextRequest) {
       // the purchase, never affects price). Stamped only when the buyer ticked
       // the box; the webhook reads it post-grant to fire a Brevo double opt-in.
       ...(newsletter === true ? { newsletter: 'true' } : {}),
+      ...(expectedCents !== null
+        ? { expectedCents: String(expectedCents), expectedCurrency: program.currency ?? 'pln' }
+        : {}),
+      // The webhook grants this program too; its price is inside expectedCents.
+      ...(bump ? { bumpProgramId: String(bump.id), bumpSlug: bump.slug } : {}),
+      // Empty unless the buyer consented to the pixel on a consent-bar landing.
+      ...metaCheckoutMetadata({
+        origin: req.headers.get('origin'),
+        ...meta,
+        userAgent: req.headers.get('user-agent'),
+      }),
     },
     success_url: `${COURSES_URL()}/success`,
     cancel_url: `${COURSES_URL()}/${program.slug}`,
@@ -132,8 +199,8 @@ export async function POST(req: NextRequest) {
   await notifyEvent('checkout_start', {
     surface: 'courses',
     slug,
-    item: program.title,
-    amount: typeof program.priceCents === 'number' ? program.priceCents : undefined,
+    item: bump ? `${program.title} + ${bump.title}` : program.title,
+    amount: expectedCents ?? (typeof program.priceCents === 'number' ? program.priceCents : undefined),
     currency: program.currency ?? 'pln',
   })
 
