@@ -46,7 +46,7 @@ const BY_SLUG: Record<string, Onboarding> = {
     steps: [
       'Dziś: ustaw hasło przyciskiem wyżej. Zacznij od lekcji „Start tutaj” i wybierz ścieżkę: krótką (lekcje 1 i 5, poprawa strony, którą już masz) albo pełną (lekcje 1–6, nowa makieta dla klienta).',
       'W panelu masz 6 lekcji wideo, 6 promptów, katalog 14 archetypów, checklistę 15 sygnałów AI-slopu, szablon briefu, instrukcję slop-verifier i design-verifier, 3 rozbiory przed i po oraz wiadomość do klienta z makietą.',
-      'Gwarancja „Sprawdź na własnym zleceniu”: przez 60 dni od zakupu możesz odzyskać całą kwotę, wystarczy odpisać na tego maila. Niezależnie od tego masz 14 dni na odstąpienie od umowy. Regulamin: https://strony.devince.dev/regulamin.html',
+      'Gwarancja „Sprawdź na własnym zleceniu”: przez 60 dni od zakupu możesz odzyskać całą kwotę, wystarczy odpisać na tego maila. Niezależnie od tego masz 14 dni na odstąpienie od umowy. Regulamin: https://strony.devince.dev/regulamin.html, formularz odstąpienia: https://strony.devince.dev/formularz-odstapienia.html',
     ],
     sellerTodo: ['Faktura na życzenie, gdy kupujący poda NIP.'],
   },

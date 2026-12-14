@@ -173,6 +173,7 @@ describe('purchase onboarding copy', () => {
     expect(body.htmlContent).toContain('6 lekcji wideo')
     expect(body.htmlContent).toContain('60 dni od zakupu')
     expect(body.htmlContent).toContain('14 dni na odstąpienie')
+    expect(body.htmlContent).toContain('formularz-odstapienia.html')
     expect(body.htmlContent).not.toMatch(/przedsprzeda|30 grudnia|13 stycznia/i)
     expect(body.htmlContent).toContain('set-password?token=tok')
   })

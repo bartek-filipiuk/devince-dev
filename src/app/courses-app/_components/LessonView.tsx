@@ -67,7 +67,7 @@ export function LessonView({ slug, program, lesson, allLessons, completedIds, he
   const videoSrc = lesson.youtubeEmbedUrl ? toEmbedUrl(lesson.youtubeEmbedUrl) : null
   const timeMax = lesson.estTimeMin?.max ?? 0
   const timeLabel =
-    timeMax > 0 ? `${timeMin && timeMin !== timeMax ? `${timeMin}–` : '~'}${timeMax} ${t(locale, 'courses.lesson.readMin')}` : null
+    timeMax > 0 ? `${timeMin && timeMin !== timeMax ? `${timeMin}–` : '~'}${timeMax} ${t(locale, lesson.type === 'video' ? 'courses.lesson.videoMin' : 'courses.lesson.readMin')}` : null
 
   return (
     <div className="lesson">
