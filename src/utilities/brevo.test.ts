@@ -170,7 +170,8 @@ describe('purchase onboarding copy', () => {
   it('the AI-slop course says everything is in the panel now, with the 60-day guarantee', async () => {
     const body = await send({ program: { slug: 'strona-bez-ai-slopu', title: 'Strona bez AI-slopu' } })
     expect(body.subject).toContain('wszystko czeka w panelu')
-    expect(body.htmlContent).toContain('6 lekcji wideo')
+    expect(body.htmlContent).toContain('6 lekcji tekstowych')
+    expect(body.htmlContent).not.toContain('lekcji wideo')
     expect(body.htmlContent).toContain('60 dni od zakupu')
     expect(body.htmlContent).toContain('14 dni na odstąpienie')
     expect(body.htmlContent).toContain('formularz-odstapienia.html')

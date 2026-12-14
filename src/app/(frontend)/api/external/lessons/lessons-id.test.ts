@@ -89,6 +89,38 @@ describe('PATCH /api/external/lessons/[idOrSlug]', () => {
     expect(res.status).toBe(404)
   })
 
+  it('PATCH sets downloadFile to a course-asset id, detaches it with null, rejects anything else', async () => {
+    const { getPayloadClient } = await import('../_lib/payload.js')
+    const update = vi.fn().mockResolvedValue({ id: 13, title: 'Zip', slug: 'zip', nr: null, phaseId: null, _status: 'published' })
+    const findByID = vi.fn().mockResolvedValue({ id: 13 })
+    vi.mocked(getPayloadClient).mockResolvedValue({ update, findByID } as never)
+    const { PATCH } = await import('./[idOrSlug]/route.js')
+    const params = { params: Promise.resolve({ idOrSlug: '13' }) }
+
+    expect((await PATCH(makeAuthedReq({ type: 'download', downloadFile: 7 }), params)).status).toBe(200)
+    expect(update.mock.calls[0][0].data).toMatchObject({ type: 'download', downloadFile: 7 })
+
+    expect((await PATCH(makeAuthedReq({ downloadFile: null }), { params: Promise.resolve({ idOrSlug: '13' }) })).status).toBe(200)
+    expect(update.mock.calls[1][0].data).toEqual({ downloadFile: null })
+
+    for (const bad of ['7', 0, -1, 1.5, { id: 7 }]) {
+      const res = await PATCH(makeAuthedReq({ downloadFile: bad }), { params: Promise.resolve({ idOrSlug: '13' }) })
+      expect(res.status).toBe(400)
+    }
+    expect(update).toHaveBeenCalledTimes(2)
+  })
+
+  it('PATCH refuses a downloadFile id with no course-asset behind it (400, nothing written)', async () => {
+    const { getPayloadClient } = await import('../_lib/payload.js')
+    const update = vi.fn()
+    const findByID = vi.fn(async ({ collection }: { collection: string }) => (collection === 'course-assets' ? null : { id: 13 }))
+    vi.mocked(getPayloadClient).mockResolvedValue({ update, findByID } as never)
+    const { PATCH } = await import('./[idOrSlug]/route.js')
+    const res = await PATCH(makeAuthedReq({ downloadFile: 999 }), { params: Promise.resolve({ idOrSlug: '13' }) })
+    expect(res.status).toBe(400)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('PATCH updates a lesson by slug', async () => {
     const { getPayloadClient } = await import('../_lib/payload.js')
     const update = vi.fn().mockResolvedValue({ id: 5, title: 'Updated', slug: 'my-lesson', nr: null, phaseId: null, _status: 'published' })

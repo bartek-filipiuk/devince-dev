@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 import fs from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { attachmentDisposition } from '@/utilities/contentDisposition'
 
 // Private staticDir for `course-assets` (mirrors CourseAssets.upload.staticDir).
 // Files live OUTSIDE public/, so they are never served as static assets — the
@@ -80,15 +81,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const contentType =
     (typeof asset?.mimeType === 'string' && asset.mimeType) || 'application/octet-stream'
-  // Quote-escape the filename for the header.
-  const safeName = String(storedName).replace(/["\\\r\n]/g, '_')
 
   return new NextResponse(new Uint8Array(bytes), {
     status: 200,
     headers: {
       'Content-Type': contentType,
       'Content-Length': String(bytes.byteLength),
-      'Content-Disposition': `attachment; filename="${safeName}"`,
+      'Content-Disposition': attachmentDisposition(String(storedName)),
       'Cache-Control': 'private, no-store',
     },
   })

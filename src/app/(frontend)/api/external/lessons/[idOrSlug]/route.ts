@@ -9,6 +9,7 @@ import {
   validateContentFormat,
 } from '../../_lib/payload.js'
 import { readOne } from '../../_lib/read.js'
+import { isAssetId, courseAssetExists } from '../../_lib/courseAssets.js'
 import type { UpdateLessonRequest } from '../../_lib/types.js'
 
 const VALID_KINDS = ['normal', 'decision'] as const
@@ -124,6 +125,13 @@ export async function PATCH(
       return createErrorResponse('VALIDATION_ERROR', 'dependencies must be an array of lesson ids')
     }
 
+    if (body.downloadFile !== undefined && body.downloadFile !== null && !isAssetId(body.downloadFile)) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id or null')
+    }
+    if (isAssetId(body.downloadFile) && !(await courseAssetExists(payload, body.downloadFile))) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile: no course-asset with this id')
+    }
+
     const data: Record<string, unknown> = {}
 
     if (body.title !== undefined) data.title = body.title
@@ -145,6 +153,7 @@ export async function PATCH(
     if (body.dependencies !== undefined) data.dependencies = body.dependencies
     if (body.type !== undefined) data.type = body.type
     if (body.youtubeEmbedUrl !== undefined) data.youtubeEmbedUrl = body.youtubeEmbedUrl
+    if (body.downloadFile !== undefined) data.downloadFile = body.downloadFile
     if (body.slug !== undefined) data.slug = body.slug
     if (body.publishedAt !== undefined) data.publishedAt = body.publishedAt
 

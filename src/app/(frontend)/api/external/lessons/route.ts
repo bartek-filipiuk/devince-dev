@@ -9,6 +9,7 @@ import {
   validateContentFormat,
 } from '../_lib/payload.js'
 import { readList } from '../_lib/read.js'
+import { isAssetId, courseAssetExists } from '../_lib/courseAssets.js'
 
 const VALID_KINDS = ['normal', 'decision'] as const
 const VALID_TYPES = ['text', 'embed', 'video', 'download'] as const
@@ -44,6 +45,7 @@ type CreateLessonRequest = {
   content?: unknown
   contentFormat?: string
   youtubeEmbedUrl?: unknown
+  downloadFile?: unknown // course-asset id
   slug?: unknown
   publishedAt?: unknown
   _status?: unknown
@@ -98,6 +100,13 @@ export async function POST(request: NextRequest) {
 
     const status = body._status === 'draft' ? 'draft' : 'published'
 
+    if (body.downloadFile !== undefined && !isAssetId(body.downloadFile)) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id')
+    }
+    if (isAssetId(body.downloadFile) && !(await courseAssetExists(payload, body.downloadFile))) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile: no course-asset with this id')
+    }
+
     const data: Record<string, unknown> = {
       title: body.title,
       program: programId,
@@ -117,6 +126,7 @@ export async function POST(request: NextRequest) {
       ...(Array.isArray(body.dependencies) && { dependencies: body.dependencies }),
       ...(typeof body.type === 'string' && { type: body.type }),
       ...(typeof body.youtubeEmbedUrl === 'string' && { youtubeEmbedUrl: body.youtubeEmbedUrl }),
+      ...(body.downloadFile !== undefined && { downloadFile: body.downloadFile }),
       ...(typeof body.slug === 'string' && { slug: body.slug }),
       ...(typeof body.publishedAt === 'string' && { publishedAt: body.publishedAt }),
     }
