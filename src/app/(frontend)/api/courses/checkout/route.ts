@@ -5,8 +5,8 @@ import configPromise from '@payload-config'
 import { buildLineItem } from '@/utilities/checkoutLineItem'
 import { notifyEvent } from '@/utilities/notify'
 import { isProgramPurchasable } from '@/utilities/programPurchasable'
-import { allowedBumpSlug } from '@/utilities/orderBump'
-import { metaCheckoutMetadata } from '@/utilities/metaCapi'
+import { allowedBumpSlug, bumpPriceCents } from '@/utilities/orderBump'
+import { landingOrigin, metaCheckoutMetadata } from '@/utilities/metaCapi'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -115,6 +115,7 @@ export async function POST(req: NextRequest) {
       inlineMain &&
       isProgramPurchasable(b) &&
       typeof b.priceCents === 'number' &&
+      bumpPriceCents(slug) !== null &&
       !b.stripePriceId &&
       (b.currency ?? 'pln') === (program.currency ?? 'pln') &&
       (b.checkoutConsentMode ?? 'digital-content') === (program.checkoutConsentMode ?? 'digital-content')
@@ -129,7 +130,11 @@ export async function POST(req: NextRequest) {
   // The exact amount this route priced, for the webhook's verifyAmount (same as the
   // apps checkout). Stamped on every inline-priced session, so a later price change
   // cannot refuse the grant of a session opened at the old price.
-  const expectedCents = inlineMain ? (program.priceCents as number) + (bump?.priceCents ?? 0) : null
+  // The bump is priced by the pair in orderBump.ts, not by the bump program's own (stand-alone) price.
+  const bumpCents = bump ? (bumpPriceCents(slug) as number) : 0
+  const expectedCents = inlineMain ? (program.priceCents as number) + bumpCents : null
+  // A buyer who came from a landing goes back to its order form, not to the platform page without the bump.
+  const landing = landingOrigin(req.headers.get('origin'))
 
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
@@ -148,7 +153,7 @@ export async function POST(req: NextRequest) {
         ? [
             buildLineItem({
               title: bump.title,
-              priceCents: bump.priceCents as number,
+              priceCents: bumpCents,
               currency: bump.currency ?? 'pln',
             }),
           ]
@@ -187,11 +192,19 @@ export async function POST(req: NextRequest) {
       }),
     },
     success_url: `${COURSES_URL()}/success`,
-    cancel_url: `${COURSES_URL()}/${program.slug}`,
+    cancel_url: landing ? `${landing}/#zamow` : `${COURSES_URL()}/${program.slug}`,
     // Lets a buyer enter a promotion code created in the Stripe dashboard
     // (e.g. a time-boxed code handed out on a free live lesson). Stripe applies
     // it to the line item above; the webhook still records the amount paid.
-    allow_promotion_codes: true,
+    // Off for landing traffic: no codes are handed out there, and an empty
+    // "Dodaj kod" field right under the total sends buyers hunting for one.
+    allow_promotion_codes: !landing,
+    // The account's public name belongs to another product; course buyers see the brand they bought from.
+    branding_settings: { display_name: 'Devince' },
+    // Repeats the landing's guarantee next to Stripe's pay button (its terms: strony.devince.dev/regulamin.html).
+    ...(program.slug === 'strona-bez-ai-slopu'
+      ? { custom_text: { submit: { message: '60 dni na zwrot całej kwoty jednym mailem.' } } }
+      : {}),
   })
 
   // Observability: server-side checkout_start ping. Best-effort — notifyEvent

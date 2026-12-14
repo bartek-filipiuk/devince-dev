@@ -181,7 +181,8 @@ const BUMP = {
   title: 'Paczka 10 gotowych briefów i promptów dla polskich branż',
   slug: 'paczka-10-briefow-branzowych',
   pricing: 'paid',
-  priceCents: 2700,
+  // Stand-alone price; inside the course checkout the pair price from orderBump.ts (2700) applies.
+  priceCents: 4900,
   currency: 'pln',
   checkoutConsentMode: 'terms-only',
 }
@@ -228,7 +229,7 @@ describe('POST /api/courses/checkout — order bump', () => {
     expect(arg.metadata.bumpProgramId).toBeUndefined()
   })
 
-  it('main + bump: two line items from DB prices, expectedCents 7400, bump stamped', async () => {
+  it('main + bump: bump at the pair price (27 zł, not its 49 zł stand-alone price), expectedCents 7400', async () => {
     const { POST } = await import('./route')
     mockPrograms(MAIN, BUMP)
     const res = await POST(landingForm(`${BASE}&bumpSlug=paczka-10-briefow-branzowych`))
@@ -239,6 +240,29 @@ describe('POST /api/courses/checkout — order bump', () => {
     expect(arg.metadata.programId).toBe('23')
     expect(arg.metadata.bumpProgramId).toBe('30')
     expect(arg.metadata.bumpSlug).toBe('paczka-10-briefow-branzowych')
+  })
+
+  it('landing traffic: back link to the landing form, no promo-code field, Devince branding, guarantee line', async () => {
+    const { POST } = await import('./route')
+    mockPrograms(MAIN, BUMP)
+    await POST(landingForm(BASE))
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(arg.cancel_url).toBe('https://strony.devince.dev/#zamow')
+    expect(arg.allow_promotion_codes).toBe(false)
+    expect(arg.branding_settings).toEqual({ display_name: 'Devince' })
+    expect(arg.custom_text.submit.message).toContain('60 dni')
+  })
+
+  it('any other origin keeps the platform back link and promo codes (a forged Origin cannot redirect elsewhere)', async () => {
+    const { POST } = await import('./route')
+    for (const origin of ['https://evil.example', null]) {
+      sessionsCreate.mockClear()
+      mockPrograms(MAIN, BUMP)
+      await POST(landingForm(BASE, origin))
+      const arg = sessionsCreate.mock.calls[0][0]
+      expect(arg.cancel_url).toMatch(/\/strona-bez-ai-slopu$/)
+      expect(arg.allow_promotion_codes).toBe(true)
+    }
   })
 
   it('a bumpSlug outside the allowlist is ignored: main course only', async () => {
