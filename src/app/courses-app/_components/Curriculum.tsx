@@ -13,6 +13,9 @@ type Phase = NonNullable<Program['phases']>[number]
  * link to its learn URL with hard-gate / hybrid / decision badges and a time
  * range. Faithful to the handoff `#curriculum` / `.phase-block` / `.srow`.
  */
+/** A video lesson is watched, not read. */
+const timeUnitKey = (l: Lesson) => (l.type === 'video' ? 'courses.lesson.videoMin' : 'courses.lesson.readMin')
+
 const lessonTime = (l: Lesson, unit: string) =>
   l.estTimeMin?.max ? `~${l.estTimeMin.max} ${unit}` : null
 
@@ -118,8 +121,8 @@ export function Curriculum({
                         <span className="badge decision">{t(locale, 'courses.badge.decision')}</span>
                       ) : null}
                     </span>
-                    {lessonTime(lesson, t(locale, 'courses.lesson.readMin')) ? (
-                      <span className="srow__time">{lessonTime(lesson, t(locale, 'courses.lesson.readMin'))}</span>
+                    {lessonTime(lesson, t(locale, timeUnitKey(lesson))) ? (
+                      <span className="srow__time">{lessonTime(lesson, t(locale, timeUnitKey(lesson)))}</span>
                     ) : null}
                     {lesson.why ? <span className="srow__teaser">{lesson.why}</span> : null}
                   </span>
