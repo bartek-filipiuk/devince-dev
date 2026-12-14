@@ -125,6 +125,15 @@ export function LessonView({ slug, program, lesson, allLessons, completedIds, he
           </div>
         ) : null}
 
+        {lesson.type === 'download' && lesson.downloadFile ? (
+          <p className="ldownload">
+            {/* Enrollment-gated stream; the route re-checks access to this lesson. */}
+            <a className="btn" href={`/api/course/download/${lesson.id}`} download>
+              {t(locale, 'courses.lesson.download')}
+            </a>
+          </p>
+        ) : null}
+
         {lesson.content ? (
           <CourseLessonProse content={lesson.content as DefaultTypedEditorState} locale={locale} />
         ) : null}

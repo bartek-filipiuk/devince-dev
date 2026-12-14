@@ -24,6 +24,9 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/** A course-asset id as the client may send it: a positive integer. Payload rejects ids that do not exist. */
+const isAssetId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
+
 type CreateLessonRequest = {
   title?: unknown
   program?: unknown // id (number) or slug (string)
@@ -44,6 +47,7 @@ type CreateLessonRequest = {
   content?: unknown
   contentFormat?: string
   youtubeEmbedUrl?: unknown
+  downloadFile?: unknown // course-asset id
   slug?: unknown
   publishedAt?: unknown
   _status?: unknown
@@ -98,6 +102,10 @@ export async function POST(request: NextRequest) {
 
     const status = body._status === 'draft' ? 'draft' : 'published'
 
+    if (body.downloadFile !== undefined && !isAssetId(body.downloadFile)) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id')
+    }
+
     const data: Record<string, unknown> = {
       title: body.title,
       program: programId,
@@ -117,6 +125,7 @@ export async function POST(request: NextRequest) {
       ...(Array.isArray(body.dependencies) && { dependencies: body.dependencies }),
       ...(typeof body.type === 'string' && { type: body.type }),
       ...(typeof body.youtubeEmbedUrl === 'string' && { youtubeEmbedUrl: body.youtubeEmbedUrl }),
+      ...(body.downloadFile !== undefined && { downloadFile: body.downloadFile }),
       ...(typeof body.slug === 'string' && { slug: body.slug }),
       ...(typeof body.publishedAt === 'string' && { publishedAt: body.publishedAt }),
     }

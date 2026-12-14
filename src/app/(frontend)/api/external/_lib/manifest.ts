@@ -109,6 +109,8 @@ export function buildManifest(): Manifest {
           isFree: 'boolean (free preview lesson)',
           dependencies: 'lesson ids[]',
           duration: 'string',
+          type: 'text | embed | video | download',
+          downloadFile: 'course-asset id (type download; null on PATCH detaches)',
         },
         enums: { status: STATUS },
         notes: 'Lessons belong to a program (set program on create). Unlike programs, lessons default to _status:"published".',
@@ -184,6 +186,14 @@ export function buildManifest(): Manifest {
           create: 'POST /api/external/app-assets (multipart form-data: field "file")',
         },
         notes: 'Private downloadable files (≤200MB) for products. Upload returns the id to reference in product.downloadFiles.',
+      },
+      {
+        name: 'course-assets',
+        collection: 'course-assets',
+        methods: {
+          create: 'POST /api/external/course-assets (multipart form-data: field "file")',
+        },
+        notes: 'Private course files (≤200MB). Upload returns the id to set as lesson.downloadFile; served only to enrolled users.',
       },
       {
         name: 'header',

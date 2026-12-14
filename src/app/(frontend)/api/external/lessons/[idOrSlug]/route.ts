@@ -28,6 +28,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 type ErrorResponse = NextResponse<{ error: { code: string; message: string } }>
 
+/** A course-asset id as the client may send it: a positive integer. Payload rejects ids that do not exist. */
+const isAssetId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
+
 /**
  * Resolve a lesson idOrSlug to a numeric lesson id.
  * Follows the same pattern as resolveDocId in _lib/payload.ts.
@@ -124,6 +127,10 @@ export async function PATCH(
       return createErrorResponse('VALIDATION_ERROR', 'dependencies must be an array of lesson ids')
     }
 
+    if (body.downloadFile !== undefined && body.downloadFile !== null && !isAssetId(body.downloadFile)) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id or null')
+    }
+
     const data: Record<string, unknown> = {}
 
     if (body.title !== undefined) data.title = body.title
@@ -145,6 +152,7 @@ export async function PATCH(
     if (body.dependencies !== undefined) data.dependencies = body.dependencies
     if (body.type !== undefined) data.type = body.type
     if (body.youtubeEmbedUrl !== undefined) data.youtubeEmbedUrl = body.youtubeEmbedUrl
+    if (body.downloadFile !== undefined) data.downloadFile = body.downloadFile
     if (body.slug !== undefined) data.slug = body.slug
     if (body.publishedAt !== undefined) data.publishedAt = body.publishedAt
 
