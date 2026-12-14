@@ -41,17 +41,14 @@ const BY_SLUG: Record<string, Onboarding> = {
     ],
   },
   'strona-bez-ai-slopu': {
-    subject: 'Strona bez AI-slopu: pakiet startowy czeka w panelu',
-    lead: 'Płatność za przedsprzedaż minikursu „Strona bez AI-slopu” doszła. Pakiet startowy jest już w panelu kursu.',
+    subject: 'Strona bez AI-slopu: wszystko czeka w panelu',
+    lead: 'Płatność za kurs „Strona bez AI-slopu” doszła. Lekcje wideo, prompty i materiały są już w panelu kursu.',
     steps: [
-      'Dziś: ustaw hasło przyciskiem wyżej. W panelu czekają checklista 15 sygnałów AI-slopu, szablon briefu pod AI, instrukcja slop-verifier i design-verifier oraz 3 rozbiory przed i po.',
-      'Najpóźniej 30 grudnia 2026 w tym samym panelu pojawi się 6 lekcji wideo (około 75 minut). Dam znać mailem.',
-      'Zwrot: 14 dni od zakupu na odstąpienie od umowy, a niezależnie od tego gwarancja zwrotu do 13 stycznia 2027. Wystarczy odpisać na tego maila. Regulamin: https://strony.devince.dev/regulamin.html',
+      'Dziś: ustaw hasło przyciskiem wyżej. Zacznij od lekcji „Start tutaj” i wybierz ścieżkę: krótką (lekcje 1 i 5, poprawa strony, którą już masz) albo pełną (lekcje 1–6, nowa makieta dla klienta).',
+      'W panelu masz 6 lekcji wideo, 6 promptów, katalog 14 archetypów, checklistę 15 sygnałów AI-slopu, szablon briefu, instrukcję slop-verifier i design-verifier, 3 rozbiory przed i po oraz wiadomość do klienta z makietą.',
+      'Gwarancja „Sprawdź na własnym zleceniu”: przez 60 dni od zakupu możesz odzyskać całą kwotę, wystarczy odpisać na tego maila. Niezależnie od tego masz 14 dni na odstąpienie od umowy. Regulamin: https://strony.devince.dev/regulamin.html',
     ],
-    sellerTodo: [
-      'Dopisz kupującego do listy przedsprzedaży (powiadomienie o nagraniach do 30.12).',
-      'Faktura na życzenie, gdy kupujący poda NIP.',
-    ],
+    sellerTodo: ['Faktura na życzenie, gdy kupujący poda NIP.'],
   },
 }
 

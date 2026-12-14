@@ -167,11 +167,13 @@ describe('purchase onboarding copy', () => {
     expect(body.htmlContent).toContain('7 dni')
   })
 
-  it('the AI-slop presale points at the pack in the panel and the refund dates', async () => {
+  it('the AI-slop course says everything is in the panel now, with the 60-day guarantee', async () => {
     const body = await send({ program: { slug: 'strona-bez-ai-slopu', title: 'Strona bez AI-slopu' } })
-    expect(body.subject).toContain('pakiet startowy')
-    expect(body.htmlContent).toContain('30 grudnia 2026')
-    expect(body.htmlContent).toContain('13 stycznia 2027')
+    expect(body.subject).toContain('wszystko czeka w panelu')
+    expect(body.htmlContent).toContain('6 lekcji wideo')
+    expect(body.htmlContent).toContain('60 dni od zakupu')
+    expect(body.htmlContent).toContain('14 dni na odstąpienie')
+    expect(body.htmlContent).not.toMatch(/przedsprzeda|30 grudnia|13 stycznia/i)
     expect(body.htmlContent).toContain('set-password?token=tok')
   })
 
