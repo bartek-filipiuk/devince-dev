@@ -16,6 +16,11 @@ const GRAPH_VERSION = 'v26.0'
 // Only landings that run the consent bar may assert pixel consent. A form on any
 // other site (or the platform's own JSON checkout) gets no Meta data stamped.
 const CONSENT_ORIGINS = new Set(['https://strony.devince.dev'])
+
+/** The request came from one of our static landings (exact Origin match), so Stripe's back link returns there. */
+export function landingOrigin(origin: string | null): string | null {
+  return origin && CONSENT_ORIGINS.has(origin) ? origin : null
+}
 const EVENT_SOURCE_URL = 'https://strony.devince.dev/'
 // Stripe metadata values are capped at 500 characters.
 const MAX_VALUE = 500
