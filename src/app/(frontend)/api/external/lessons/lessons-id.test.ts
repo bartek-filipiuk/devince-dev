@@ -110,6 +110,17 @@ describe('PATCH /api/external/lessons/[idOrSlug]', () => {
     expect(update).toHaveBeenCalledTimes(2)
   })
 
+  it('PATCH refuses a downloadFile id with no course-asset behind it (400, nothing written)', async () => {
+    const { getPayloadClient } = await import('../_lib/payload.js')
+    const update = vi.fn()
+    const findByID = vi.fn(async ({ collection }: { collection: string }) => (collection === 'course-assets' ? null : { id: 13 }))
+    vi.mocked(getPayloadClient).mockResolvedValue({ update, findByID } as never)
+    const { PATCH } = await import('./[idOrSlug]/route.js')
+    const res = await PATCH(makeAuthedReq({ downloadFile: 999 }), { params: Promise.resolve({ idOrSlug: '13' }) })
+    expect(res.status).toBe(400)
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('PATCH updates a lesson by slug', async () => {
     const { getPayloadClient } = await import('../_lib/payload.js')
     const update = vi.fn().mockResolvedValue({ id: 5, title: 'Updated', slug: 'my-lesson', nr: null, phaseId: null, _status: 'published' })

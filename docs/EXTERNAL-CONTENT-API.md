@@ -49,13 +49,14 @@ its `.real_value`; `.value` is masked.)
 | `/programs/[idOrSlug]/layout` | PUT | main-site `layout` blocks (Tailwind/shadcn — NOT shown on the courses-app page) |
 | `/programs/[idOrSlug]/landing` | PUT | **course-native landing blocks** (shown on `courses.devince.dev/<slug>`, under the hero) |
 | `/lessons` | POST | create a lesson |
-| `/lessons/[idOrSlug]` | PATCH, DELETE | lesson fields incl. `why`/`what`/`dod` (teasers), `content` (richText), `youtubeEmbedUrl`, … |
+| `/lessons/[idOrSlug]` | PATCH, DELETE | lesson fields incl. `why`/`what`/`dod` (teasers), `content` (richText), `youtubeEmbedUrl`, `type`, `downloadFile` (course-asset id for `type: download`; `null` detaches), … |
 | `/products/[idOrSlug]` | PATCH, DELETE | apps store products |
 | `/products` | POST | create product |
 | `/posts`, `/posts/[idOrSlug]` | POST, PATCH | blog |
 | `/projects`, `/projects/[idOrSlug]` | POST, PATCH | portfolio |
 | `/media` | POST | upload an image (returns a media id) |
 | `/app-assets` | POST | private downloadable file for apps store |
+| `/course-assets` | POST | private course file (multipart `file`, ≤200 MB); returns the id for `lesson.downloadFile`. Served only to enrolled users via `/api/course/download/<lessonId>` |
 | `/pages/[idOrSlug]/layout` | PUT | main-site Page layout blocks |
 | `/videos`, `/videos/[slug]` | GET, PUT | films for the public channel MCP; PUT = idempotent full upsert from the video pipeline (`title`, `youtubeId`, `publishedAt`, `summary`, `description`, `tags`, `chapters[{tMs,label}]`, `transcript`, `publicFiles[{name,content}]` (.md/.txt), `productSlug`, `hidden`). Shown by the MCP only after `publishedAt`. |
 

@@ -99,7 +99,7 @@ export interface CreateLessonRequest {
   content?: string | Record<string, unknown>
   contentFormat?: string
   youtubeEmbedUrl?: string
-  downloadFile?: number | null // course-asset id; null detaches
+  downloadFile?: number | null // course-asset id; null detaches (PATCH only)
   slug?: string
   publishedAt?: string
   _status?: 'draft' | 'published'

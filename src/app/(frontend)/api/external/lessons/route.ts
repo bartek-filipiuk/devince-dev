@@ -9,6 +9,7 @@ import {
   validateContentFormat,
 } from '../_lib/payload.js'
 import { readList } from '../_lib/read.js'
+import { isAssetId, courseAssetExists } from '../_lib/courseAssets.js'
 
 const VALID_KINDS = ['normal', 'decision'] as const
 const VALID_TYPES = ['text', 'embed', 'video', 'download'] as const
@@ -23,9 +24,6 @@ export async function GET(request: NextRequest) {
     return handleRouteError('List lessons', error)
   }
 }
-
-/** A course-asset id as the client may send it: a positive integer. Payload rejects ids that do not exist. */
-const isAssetId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
 
 type CreateLessonRequest = {
   title?: unknown
@@ -104,6 +102,9 @@ export async function POST(request: NextRequest) {
 
     if (body.downloadFile !== undefined && !isAssetId(body.downloadFile)) {
       return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id')
+    }
+    if (isAssetId(body.downloadFile) && !(await courseAssetExists(payload, body.downloadFile))) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile: no course-asset with this id')
     }
 
     const data: Record<string, unknown> = {

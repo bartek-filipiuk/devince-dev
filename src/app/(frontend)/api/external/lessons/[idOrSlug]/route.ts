@@ -9,6 +9,7 @@ import {
   validateContentFormat,
 } from '../../_lib/payload.js'
 import { readOne } from '../../_lib/read.js'
+import { isAssetId, courseAssetExists } from '../../_lib/courseAssets.js'
 import type { UpdateLessonRequest } from '../../_lib/types.js'
 
 const VALID_KINDS = ['normal', 'decision'] as const
@@ -27,9 +28,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 type ErrorResponse = NextResponse<{ error: { code: string; message: string } }>
-
-/** A course-asset id as the client may send it: a positive integer. Payload rejects ids that do not exist. */
-const isAssetId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
 
 /**
  * Resolve a lesson idOrSlug to a numeric lesson id.
@@ -129,6 +127,9 @@ export async function PATCH(
 
     if (body.downloadFile !== undefined && body.downloadFile !== null && !isAssetId(body.downloadFile)) {
       return createErrorResponse('VALIDATION_ERROR', 'downloadFile must be a course-asset id or null')
+    }
+    if (isAssetId(body.downloadFile) && !(await courseAssetExists(payload, body.downloadFile))) {
+      return createErrorResponse('VALIDATION_ERROR', 'downloadFile: no course-asset with this id')
     }
 
     const data: Record<string, unknown> = {}
