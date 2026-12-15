@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Program } from '@/payload-types'
-import { t, type Locale } from '@/i18n'
+import { t, tCount, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { formatPrice } from '@/utilities/formatPrice'
 import { CourseCheckoutButton } from './CourseCheckoutButton'
@@ -66,8 +66,8 @@ export function SyllabusHero({
   // Zero-value chips carry no information (a cohort course pre-syllabus would
   // show „0 faz · 0 etapów · 0 hard-gate") — render only what exists.
   const chips: Array<{ value: string; label: string; gate?: boolean }> = [
-    { value: `${meta.phases}`, label: t(locale, 'courses.syllabus.metaPhases') },
-    { value: `${meta.stages}`, label: t(locale, 'courses.syllabus.metaStages') },
+    { value: `${meta.phases}`, label: tCount(locale, 'courses.count.phases', meta.phases) },
+    { value: `${meta.stages}`, label: tCount(locale, 'courses.count.stages', meta.stages) },
     { value: `${meta.hardGates}`, label: t(locale, 'courses.syllabus.metaGates'), gate: true },
   ].filter((c) => c.value !== '0')
 
@@ -141,8 +141,7 @@ export function SyllabusHero({
           {phases.length ? (
           <aside className="spine-card" aria-label={t(locale, 'courses.syllabus.spineLabel')}>
             <div className="sc-h">
-              {meta.phases} {t(locale, 'courses.syllabus.metaPhases')} ·{' '}
-              {t(locale, 'courses.syllabus.spineAxis')} {phases.map((p) => p.letter).join(' → ')}
+              {meta.phases} {tCount(locale, 'courses.count.phases', meta.phases)}
             </div>
             <div className="spine">
               {phases.map((p) => {
