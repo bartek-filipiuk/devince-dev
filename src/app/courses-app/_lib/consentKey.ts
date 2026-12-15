@@ -79,3 +79,13 @@ export function checkoutConsentLinks(
   if (extra) links.push({ href: extra.href, label: extra[locale] })
   return links
 }
+
+/**
+ * Buy-button label. Courses sold with the "Dołączam" wording on their landing
+ * keep it in the panel too (same words at every step); everything else, such as
+ * services and add-on packs, keeps the plain "Kup dostęp".
+ */
+const JOIN_LABEL_SLUGS = new Set(['strona-bez-ai-slopu'])
+export function checkoutBuyKey(program: { slug?: string | null }): 'courses.syllabus.buy' | 'courses.syllabus.buyJoin' {
+  return program.slug && JOIN_LABEL_SLUGS.has(program.slug) ? 'courses.syllabus.buyJoin' : 'courses.syllabus.buy'
+}

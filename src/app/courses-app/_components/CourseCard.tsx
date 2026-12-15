@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Program } from '@/payload-types'
-import { t, type Locale } from '@/i18n'
+import { t, tCount, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { formatPrice } from '@/utilities/formatPrice'
 import { isProgramPurchasable } from '@/utilities/programPurchasable'
@@ -73,12 +73,12 @@ export function CourseCard({
         {/* Zero counts (course sold before its syllabus lands) say nothing — hide them. */}
         {meta.phases > 0 ? (
           <span>
-            {meta.phases} {t(locale, 'courses.store.phases')}
+            {meta.phases} {tCount(locale, 'courses.count.phases', meta.phases)}
           </span>
         ) : null}
         {meta.stages > 0 ? (
           <span>
-            {meta.stages} {t(locale, 'courses.store.stages')}
+            {meta.stages} {tCount(locale, 'courses.count.stages', meta.stages)}
           </span>
         ) : null}
         {/* A lead-magnet course is free — never show the paid badge/price. */}

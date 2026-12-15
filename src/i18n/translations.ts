@@ -300,7 +300,7 @@ const translations = {
     'courses.nav.courses': 'Kursy',
     'courses.nav.account': 'Konto',
     'courses.nav.start': 'Zacznij kurs',
-    'courses.footer.tagline': 'Devince — kursy budowane na żywo z Claude Code',
+    'courses.footer.tagline': 'Devince · kursy budowane na żywo z Claude Code',
     'courses.theme.light': 'Jasny',
     'courses.theme.dark': 'Ciemny',
     'courses.pagination.prev': 'Poprzednia',
@@ -321,8 +321,6 @@ const translations = {
     'courses.store.lead': 'Przeglądaj kursy budowane na żywo z Claude Code.',
     'courses.store.empty': 'Brak dostępnych kursów.',
     'courses.store.paid': 'Płatny',
-    'courses.store.phases': 'faz',
-    'courses.store.stages': 'etapów',
     'courses.store.details': 'Szczegóły',
     'courses.store.viewCourse': 'Zobacz kurs',
     'courses.store.statusInProgress': 'W trakcie',
@@ -331,29 +329,34 @@ const translations = {
 
     // Syllabus
     'courses.syllabus.metaNotFound': 'Kurs nie znaleziony · Devince',
-    'courses.syllabus.eyebrow': 'Kurs · flow produkcyjny',
-    'courses.syllabus.metaPhases': 'faz',
-    'courses.syllabus.metaStages': 'etapów',
+    'courses.syllabus.eyebrow': 'Kurs',
+    // Counted nouns: tCount() picks the form by Intl.PluralRules (pl: one/few/many/other).
+    'courses.count.phases.one': 'faza',
+    'courses.count.phases.few': 'fazy',
+    'courses.count.phases.many': 'faz',
+    'courses.count.phases.other': 'fazy',
+    'courses.count.stages.one': 'etap',
+    'courses.count.stages.few': 'etapy',
+    'courses.count.stages.many': 'etapów',
+    'courses.count.stages.other': 'etapu',
     'courses.syllabus.metaTime': 'szac. czas',
     'courses.syllabus.metaGates': 'hard-gate',
     'courses.syllabus.cta': 'Zacznij',
     'courses.syllabus.spineLabel': 'Przegląd faz',
-    'courses.syllabus.spineAxis': 'oś',
     'courses.syllabus.stageShort': 'et.',
     'courses.syllabus.outcomes': 'Czego się nauczysz',
     'courses.syllabus.outcomesEyebrow': 'Efekty',
     'courses.syllabus.curriculum': 'Program',
     'courses.syllabus.curriculumEyebrow': 'Program',
     'courses.syllabus.curriculumNote':
-      'Każdy etap to osobna lekcja: po co istnieje, co robisz, Definition of Done, skille i zależności. Twarde bramki oznaczone są jako',
-    'courses.syllabus.curriculumNoteAfter': '— są nieskippowalne.',
+      'Etapy, których nie da się pominąć, mają oznaczenie',
+    'courses.syllabus.curriculumNoteAfter': '.',
     'courses.syllabus.phase': 'Faza',
-    'courses.syllabus.stageSingular': 'etap',
-    'courses.syllabus.stagePlural': 'etapy',
     'courses.syllabus.soon': 'Wkrótce',
     'courses.syllabus.ctaBandTitle': 'Gotowy, żeby zacząć?',
     'courses.syllabus.ctaBandBody': 'Program i warunki masz powyżej. Pytania: bartek@devince.dev',
     'courses.syllabus.buy': 'Kup dostęp',
+    'courses.syllabus.buyJoin': 'Dołączam',
     'courses.syllabus.salesClosed': 'Zapisy na tę edycję są zamknięte. Termin kolejnej ogłoszę na devince.dev.',
     'courses.syllabus.continue': 'Kontynuuj',
 
@@ -419,6 +422,7 @@ const translations = {
     'courses.syllabus.resume': 'Wróć do nauki',
     'courses.syllabus.allDone': 'Ukończono kurs',
     'courses.syllabus.totalTimeUnit': 'h',
+    'courses.syllabus.totalTimeMinutes': 'min',
     'courses.auth.resume': 'Wróć do nauki',
     'courses.auth.notStarted': 'Rozpocznij',
 
@@ -774,7 +778,7 @@ const translations = {
     'courses.nav.courses': 'Courses',
     'courses.nav.account': 'Account',
     'courses.nav.start': 'Start a course',
-    'courses.footer.tagline': 'Devince — courses built live with Claude Code',
+    'courses.footer.tagline': 'Devince · courses built live with Claude Code',
     'courses.theme.light': 'Light',
     'courses.theme.dark': 'Dark',
     'courses.pagination.prev': 'Previous',
@@ -795,8 +799,6 @@ const translations = {
     'courses.store.lead': 'Browse courses built live with Claude Code.',
     'courses.store.empty': 'No courses available.',
     'courses.store.paid': 'Paid',
-    'courses.store.phases': 'phases',
-    'courses.store.stages': 'stages',
     'courses.store.details': 'Details',
     'courses.store.viewCourse': 'View course',
     'courses.store.statusInProgress': 'In progress',
@@ -805,30 +807,34 @@ const translations = {
 
     // Syllabus
     'courses.syllabus.metaNotFound': 'Course not found · Devince',
-    'courses.syllabus.eyebrow': 'Course · production flow',
-    'courses.syllabus.metaPhases': 'phases',
-    'courses.syllabus.metaStages': 'stages',
+    'courses.syllabus.eyebrow': 'Course',
+    'courses.count.phases.one': 'phase',
+    'courses.count.phases.few': 'phases',
+    'courses.count.phases.many': 'phases',
+    'courses.count.phases.other': 'phases',
+    'courses.count.stages.one': 'stage',
+    'courses.count.stages.few': 'stages',
+    'courses.count.stages.many': 'stages',
+    'courses.count.stages.other': 'stages',
     'courses.syllabus.metaTime': 'est. time',
     'courses.syllabus.metaGates': 'hard-gate',
     'courses.syllabus.cta': 'Start',
     'courses.syllabus.spineLabel': 'Phases overview',
-    'courses.syllabus.spineAxis': 'axis',
     'courses.syllabus.stageShort': 'st.',
     'courses.syllabus.outcomes': 'What you will learn',
     'courses.syllabus.outcomesEyebrow': 'Outcomes',
     'courses.syllabus.curriculum': 'Curriculum',
     'courses.syllabus.curriculumEyebrow': 'Curriculum',
     'courses.syllabus.curriculumNote':
-      'Each stage is a separate lesson: why it exists, what you do, the Definition of Done, skills and dependencies. Hard gates are marked as',
-    'courses.syllabus.curriculumNoteAfter': '— they cannot be skipped.',
+      'Stages you cannot skip are marked',
+    'courses.syllabus.curriculumNoteAfter': '.',
     'courses.syllabus.phase': 'Phase',
-    'courses.syllabus.stageSingular': 'stage',
-    'courses.syllabus.stagePlural': 'stages',
     'courses.syllabus.soon': 'Soon',
     'courses.syllabus.ctaBandTitle': 'Ready to begin?',
     'courses.syllabus.ctaBandBody':
       'The syllabus and terms are above. Questions: bartek@devince.dev',
     'courses.syllabus.buy': 'Buy access',
+    'courses.syllabus.buyJoin': 'Join',
     'courses.syllabus.salesClosed': 'Enrolment for this edition is closed. The next one will be announced on devince.dev.',
     'courses.syllabus.continue': 'Continue',
 
@@ -894,6 +900,7 @@ const translations = {
     'courses.syllabus.resume': 'Resume',
     'courses.syllabus.allDone': 'Course completed',
     'courses.syllabus.totalTimeUnit': 'h',
+    'courses.syllabus.totalTimeMinutes': 'min',
     'courses.auth.resume': 'Resume',
     'courses.auth.notStarted': 'Start',
 
@@ -955,6 +962,12 @@ export type TranslationKey = keyof (typeof translations)['pl']
 
 export function getTranslation(locale: Locale, key: TranslationKey): string {
   return translations[locale][key] || translations['pl'][key] || key
+}
+
+/** Counted noun in the right grammatical form: tCount('pl', 'courses.count.stages', 4) gives „etapy”. */
+export function tCount(locale: Locale, base: 'courses.count.phases' | 'courses.count.stages', n: number): string {
+  const form = new Intl.PluralRules(locale).select(n) as 'one' | 'few' | 'many' | 'other'
+  return getTranslation(locale, `${base}.${form}` as TranslationKey)
 }
 
 export function t(

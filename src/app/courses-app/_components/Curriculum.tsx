@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Lesson, Program } from '@/payload-types'
-import { t, type Locale } from '@/i18n'
+import { t, tCount, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { progressFor } from '@/utilities/courseProgress'
 
@@ -47,17 +47,27 @@ export function Curriculum({
         </span>
         <h2 className="section-title">
           {/* „0 faz" says nothing — list only the non-zero counts. */}
-          {phases.length > 0 ? <>{phases.length} {t(locale, 'courses.syllabus.metaPhases')} · </> : null}
-          {lessons.length} {t(locale, 'courses.syllabus.metaStages')}
-          {totalTimeMax ? <> · ~{Math.round(totalTimeMax / 60)} {t(locale, 'courses.syllabus.totalTimeUnit')}</> : null}
+          {phases.length > 0 ? <>{phases.length} {tCount(locale, 'courses.count.phases', phases.length)} · </> : null}
+          {lessons.length} {tCount(locale, 'courses.count.stages', lessons.length)}
+          {/* Under an hour, „~0 h” says nothing: count minutes instead. */}
+          {totalTimeMax ? (
+            totalTimeMax < 60 ? (
+              <> · ~{totalTimeMax} {t(locale, 'courses.syllabus.totalTimeMinutes')}</>
+            ) : (
+              <> · ~{Math.round(totalTimeMax / 60)} {t(locale, 'courses.syllabus.totalTimeUnit')}</>
+            )
+          ) : null}
         </h2>
-        <p>
-          {t(locale, 'courses.syllabus.curriculumNote')}{' '}
-          <span className="badge gate" style={{ verticalAlign: 'middle' }}>
-            {t(locale, 'courses.badge.gate')}
-          </span>{' '}
-          {t(locale, 'courses.syllabus.curriculumNoteAfter')}
-        </p>
+        {/* The hard-gate legend only means something in a course that has gates. */}
+        {lessons.some((l) => l.hardGate) ? (
+          <p>
+            {t(locale, 'courses.syllabus.curriculumNote')}{' '}
+            <span className="badge gate" style={{ verticalAlign: 'middle' }}>
+              {t(locale, 'courses.badge.gate')}
+            </span>
+            {t(locale, 'courses.syllabus.curriculumNoteAfter')}
+          </p>
+        ) : null}
       </div>
 
       <div id="curriculum">
@@ -78,9 +88,7 @@ export function Curriculum({
                 </div>
                 <div className="pc">
                   <b>{rows.length}</b>{' '}
-                  {rows.length === 1
-                    ? t(locale, 'courses.syllabus.stageSingular')
-                    : t(locale, 'courses.syllabus.stagePlural')}
+                  {tCount(locale, 'courses.count.stages', rows.length)}
                 </div>
                 {byPhase ? (() => {
                   const pp = byPhase.get(phase.letter ?? '') ?? { done: 0, total: rows.length }

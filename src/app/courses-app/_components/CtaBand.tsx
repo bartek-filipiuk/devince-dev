@@ -5,7 +5,7 @@ import { getLocalizedPath } from '@/utilities/getLocale'
 import { CourseCheckoutButton } from './CourseCheckoutButton'
 import { CourseLeadMagnet } from './CourseLeadMagnet'
 import { isProgramPurchasable } from '@/utilities/programPurchasable'
-import { checkoutConsentKey, checkoutConsentLinks } from '../_lib/consentKey'
+import { checkoutBuyKey, checkoutConsentKey, checkoutConsentLinks } from '../_lib/consentKey'
 
 /**
  * Closing `.cta-band` (handoff) driving the learner into the course: course
@@ -52,7 +52,7 @@ export function CtaBand({
           <CourseCheckoutButton
             slug={program.slug}
             locale={locale}
-            label={t(locale, 'courses.syllabus.buy')}
+            label={t(locale, checkoutBuyKey(program))}
             consentLabel={t(locale, checkoutConsentKey(program))}
             consentLinks={checkoutConsentLinks(program, locale)}
             processingLabel={t(locale, 'courses.checkout.processing')}
