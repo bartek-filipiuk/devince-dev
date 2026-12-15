@@ -44,7 +44,7 @@ const BY_SLUG: Record<string, Onboarding> = {
     subject: 'Strona bez AI-slopu: wszystko czeka w panelu',
     lead: 'Płatność za kurs „Strona bez AI-slopu” doszła. Filmy, lekcje, prompty i materiały są już w panelu kursu.',
     steps: [
-      'Dziś: ustaw hasło przyciskiem wyżej. Zacznij od lekcji „Start tutaj” i wybierz ścieżkę: krótką (lekcje 1 i 5, około 20 minut, poprawa strony, którą już masz) albo pełną (lekcje 1–6, około godziny, nowa makieta dla klienta).',
+      'Dziś: ustaw hasło przyciskiem wyżej. Zacznij od lekcji „Start tutaj” i wybierz ścieżkę: krótką (lekcje 1 i 5, poprawa strony, którą już masz) albo pełną (lekcje 1–6, nowa makieta dla klienta).',
       'W panelu masz 2 krótkie filmy (około 10 minut), 6 lekcji tekstowych, SKILL dla agenta AI, 6 promptów, katalog 14 archetypów, checklistę 15 sygnałów AI-slopu, szablon briefu, instrukcję slop-verifier i design-verifier, 3 rozbiory przed i po oraz wiadomość do klienta z makietą.',
       'Gwarancja „Sprawdź na własnym zleceniu”: przez 60 dni od zakupu możesz odzyskać całą kwotę, wystarczy odpisać na tego maila. Niezależnie od tego masz 14 dni na odstąpienie od umowy. Regulamin: https://strony.devince.dev/regulamin.html, formularz odstąpienia: https://strony.devince.dev/formularz-odstapienia.html',
     ],
