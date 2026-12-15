@@ -14,9 +14,9 @@ describe('tCount', () => {
 })
 
 describe('checkoutBuyKey', () => {
-  it('says „Dołączam” only for courses sold with that wording', async () => {
+  it('says „Kupuję kurs” only for courses sold with that wording', async () => {
     const { checkoutBuyKey } = await import('@/app/courses-app/_lib/consentKey')
-    expect(checkoutBuyKey({ slug: 'strona-bez-ai-slopu' })).toBe('courses.syllabus.buyJoin')
+    expect(checkoutBuyKey({ slug: 'strona-bez-ai-slopu' })).toBe('courses.syllabus.buyCourse')
     expect(checkoutBuyKey({ slug: 'audyt-z-omowieniem' })).toBe('courses.syllabus.buy')
     expect(checkoutBuyKey({})).toBe('courses.syllabus.buy')
   })
