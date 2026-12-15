@@ -356,7 +356,7 @@ const translations = {
     'courses.syllabus.ctaBandTitle': 'Gotowy, żeby zacząć?',
     'courses.syllabus.ctaBandBody': 'Program i warunki masz powyżej. Pytania: bartek@devince.dev',
     'courses.syllabus.buy': 'Kup dostęp',
-    'courses.syllabus.buyJoin': 'Dołączam',
+    'courses.syllabus.buyCourse': 'Kupuję kurs',
     'courses.syllabus.salesClosed': 'Zapisy na tę edycję są zamknięte. Termin kolejnej ogłoszę na devince.dev.',
     'courses.syllabus.continue': 'Kontynuuj',
 
@@ -834,7 +834,7 @@ const translations = {
     'courses.syllabus.ctaBandBody':
       'The syllabus and terms are above. Questions: bartek@devince.dev',
     'courses.syllabus.buy': 'Buy access',
-    'courses.syllabus.buyJoin': 'Join',
+    'courses.syllabus.buyCourse': 'Buy the course',
     'courses.syllabus.salesClosed': 'Enrolment for this edition is closed. The next one will be announced on devince.dev.',
     'courses.syllabus.continue': 'Continue',
 

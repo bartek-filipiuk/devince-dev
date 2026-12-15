@@ -81,11 +81,11 @@ export function checkoutConsentLinks(
 }
 
 /**
- * Buy-button label. Courses sold with the "Dołączam" wording on their landing
+ * Buy-button label. Courses sold with the "Kupuję kurs" wording on their landing
  * keep it in the panel too (same words at every step); everything else, such as
  * services and add-on packs, keeps the plain "Kup dostęp".
  */
-const JOIN_LABEL_SLUGS = new Set(['strona-bez-ai-slopu'])
-export function checkoutBuyKey(program: { slug?: string | null }): 'courses.syllabus.buy' | 'courses.syllabus.buyJoin' {
-  return program.slug && JOIN_LABEL_SLUGS.has(program.slug) ? 'courses.syllabus.buyJoin' : 'courses.syllabus.buy'
+const COURSE_LABEL_SLUGS = new Set(['strona-bez-ai-slopu'])
+export function checkoutBuyKey(program: { slug?: string | null }): 'courses.syllabus.buy' | 'courses.syllabus.buyCourse' {
+  return program.slug && COURSE_LABEL_SLUGS.has(program.slug) ? 'courses.syllabus.buyCourse' : 'courses.syllabus.buy'
 }
