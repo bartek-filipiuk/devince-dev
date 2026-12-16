@@ -387,6 +387,12 @@ section.block { padding: clamp(44px,6vw,72px) 0 0; }
   .nav__actions .btn--primary { display: none; }
   .nav__actions .btn--ghost .btn__label { display: none; }
 }
+/* Phones: the four-dot mark stays as the home link, the wordmark goes, so links,
+   language switch and theme toggle fit in 360–390px without sideways scroll. */
+@media (max-width: 480px) {
+  .brand b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav__links a { padding: 8px 6px; }
+}
 
 /* ============================================================
    LESSON PAGE — ported from handoff Lekcja.html page <style>.
@@ -399,6 +405,12 @@ section.block { padding: clamp(44px,6vw,72px) 0 0; }
   align-self: start; border-right: 1px solid var(--line-soft); background: color-mix(in oklab, var(--surface-1) 55%, var(--bg)); }
 .navwrap { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .navwrap > summary { display: none; }
+/* Wide screens: the rail is always visible, even before SidebarAutoOpen runs. */
+/* ::details-content is the flex child of .navwrap in modern browsers, so it must
+   carry the flex column itself or .navlist cannot scroll inside the rail. */
+@media not (max-width: 900px) {
+  .navwrap::details-content { content-visibility: visible; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+}
 .side__top { padding: 16px 18px 12px; border-bottom: 1px solid var(--line-soft); }
 .side__top .ttl { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-dim); }
 .side__top .pmeta { margin-top: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-mut); }
@@ -478,7 +490,7 @@ section.block { padding: clamp(44px,6vw,72px) 0 0; }
 .pg.disabled { opacity: .4; pointer-events: none; }
 
 @media (max-width: 900px) {
-  .lesson { grid-template-columns: 1fr; }
+  .lesson { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line-soft); }
   .navwrap > summary { display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer;
     padding: 14px clamp(18px,4vw,32px); font-size: 13.5px; font-weight: 600; }
@@ -681,10 +693,14 @@ section.block { padding: clamp(44px,6vw,72px) 0 0; }
 }
 @media (max-width: 1100px) {
   .lesson { grid-template-columns: var(--side-w, 260px) minmax(0, 1fr); }
+  .lesson:not(:has(.lesson-toc)) { grid-template-columns: var(--side-w, 260px) minmax(0, 1fr); }
   .lesson-toc { display: none; }
 }
 @media (max-width: 900px) {
-  .lesson { grid-template-columns: 1fr; }
+  /* Same specificity as the no-TOC rule above, or lessons without headings stay
+     two-column on phones. minmax(0,…) keeps wide content from widening the page. */
+  .lesson { grid-template-columns: minmax(0, 1fr); }
+  .lesson:not(:has(.lesson-toc)) { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Calm reading surface: solid-ish dark, high contrast, NO blur behind text. */
@@ -731,6 +747,14 @@ section.block { padding: clamp(44px,6vw,72px) 0 0; }
 }
 .lc__copy:hover { color: var(--text); border-color: var(--accent); }
 .lc__body pre.shiki { margin: 0; padding: 1em 1.1em; overflow-x: auto; font-family: var(--font-mono, monospace); font-size: 14px; line-height: 1.6; }
+/* Course prompts are prose in a markdown/text code block: wrap long lines instead
+   of scrolling sideways. Real code keeps its lines. Copy still copies the original. */
+.lc[data-lang="markdown"] .lc__body pre.shiki,
+.lc[data-lang="md"] .lc__body pre.shiki,
+.lc[data-lang="text"] .lc__body pre.shiki,
+.lc[data-lang="plaintext"] .lc__body pre.shiki { white-space: pre-wrap; overflow-wrap: break-word; }
+/* Wide tables scroll inside their own box instead of widening the page on phones. */
+.course-prose .lexical-table-container { max-width: 100%; overflow-x: auto; }
 /* Shiki transformer line states */
 .lc__body .line.highlighted { background: rgba(229,181,92,0.12); display: inline-block; width: 100%; }
 .lc__body .line.diff.add { background: rgba(16,185,129,0.14); }
