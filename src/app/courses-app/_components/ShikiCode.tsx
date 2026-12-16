@@ -9,7 +9,7 @@ export async function ShikiCode({ code, lang, locale }: {
 }) {
   const html = await highlightCode(code ?? '', lang)
   return (
-    <figure className="lc not-prose">
+    <figure className="lc not-prose" data-lang={lang ?? 'text'}>
       <figcaption className="lc__bar">
         <span className="lc__name">{lang ?? 'code'}</span>
         <CopyButton

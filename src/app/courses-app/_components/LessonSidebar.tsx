@@ -3,6 +3,7 @@ import type { Lesson, Program } from '@/payload-types'
 import { t, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { phaseProgress, progressFor } from '@/utilities/courseProgress'
+import { SidebarAutoOpen } from './SidebarAutoOpen'
 
 type Phase = NonNullable<Program['phases']>[number]
 const pad = (n: number | null | undefined) => String(n ?? 0).padStart(2, '0')
@@ -22,12 +23,13 @@ export function LessonSidebar({ slug, program, lesson, sorted, completedIds, loc
 
   return (
     <aside className="side">
-      <details className="navwrap" open>
+      <details className="navwrap">
         <summary>
           <span className="icon" data-i="map" aria-hidden="true" />
           <span>{t(locale, 'courses.lesson.nav')}</span>
-          <span className="chev">›</span>
+          <span className="chev" aria-hidden="true">›</span>
         </summary>
+        <SidebarAutoOpen />
         <div className="side__top">
           <div className="ttl">{program.title}</div>
           <div className="progressbar" aria-label={t(locale, 'courses.progress.label')}>
