@@ -8,6 +8,7 @@ import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { allowedBumpSlug, bumpPriceCents } from '@/utilities/orderBump'
 import { landingOrigin, metaCheckoutMetadata } from '@/utilities/metaCapi'
 import { utmLabels } from '@/utilities/orderSource'
+import { clientIp, createRateLimiter, ipKey } from '@/utilities/rateLimit'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -22,9 +23,14 @@ function getStripe(): Stripe {
   return stripeClient
 }
 
+// Each accepted request opens a Stripe session and pings Discord. Far above what a buyer needs.
+const perIp = createRateLimiter({ max: 20, windowMs: 10 * 60_000 })
+
 const COURSES_URL = () => process.env.NEXT_PUBLIC_COURSES_URL ?? 'https://courses.devince.dev'
 
 export async function POST(req: NextRequest) {
+  if (!perIp.check(ipKey(clientIp(req.headers))))
+    return NextResponse.json({ error: 'too many requests' }, { status: 429 })
   let slug: unknown
   let consent: unknown
   let locale: unknown
@@ -97,6 +103,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'not purchasable' }, { status: 400 })
   }
 
+  // A logged-in buyer: an owner goes to the course instead of paying again, everyone else
+  // pays under the account's e-mail, so the course cannot land on another one (a typo in
+  // Stripe's field). An admin is left out, to be able to try a purchase with any e-mail.
+  const { user } = await payload.auth({ headers: req.headers })
+  const buyer = user && !user.roles?.includes('admin') ? user : null
+  const owned = new Set((buyer?.purchases ?? []).map((p) => String(typeof p === 'object' && p ? p.id : p)))
+  if (owned.has(String(program.id))) {
+    const url = `${COURSES_URL()}/${program.slug}`
+    return isFormPost ? NextResponse.redirect(url, 303) : NextResponse.json({ url })
+  }
+
   // Order bump: an optional second line item, only the pair listed in orderBump.ts,
   // priced from the DB. Both prices must be inline (priceCents) so the expected
   // total below covers both, and the bump must take the same consent as the main
@@ -116,7 +133,9 @@ export async function POST(req: NextRequest) {
         overrideAccess: false,
       })
     ).docs[0]
-    if (
+    if (b && owned.has(String(b.id))) {
+      // Already theirs: sell the main course alone.
+    } else if (
       b &&
       inlineMain &&
       isProgramPurchasable(b) &&
@@ -147,6 +166,7 @@ export async function POST(req: NextRequest) {
 
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
+    ...(buyer ? { customer_email: buyer.email } : {}),
     line_items: [
       buildLineItem({
         title: program.title,

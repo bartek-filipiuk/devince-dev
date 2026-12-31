@@ -7,7 +7,7 @@ import { addProgramToPurchases } from '@/utilities/purchases'
 import { sendCourseAccessEmail, sendDownloadLinkEmail, sendSellerSaleNotification } from '@/utilities/brevo'
 import { fulfillAppPurchase } from '@/utilities/appsFulfillment'
 import { onboardingFor } from '@/utilities/purchaseOnboarding'
-import { markOrderRefunded, recordOrder } from '@/utilities/orders'
+import { markOrderRefunded, paidItems, recordOrder } from '@/utilities/orders'
 import { orderSource } from '@/utilities/orderSource'
 import { notifyEvent } from '@/utilities/notify'
 import { sendMetaPurchase } from '@/utilities/metaCapi'
@@ -34,8 +34,9 @@ function getStripe(): Stripe {
  * to be for, decide whether the buyer actually paid (at least) the item's REAL
  * price in the right currency. The expected amount is derived from the item, in
  * order of trust:
- *   1. `item.priceCents` (number) → expected = priceCents, currency = item.currency ?? 'pln'
- *   2. else `item.stripePriceId`  → retrieve the Stripe Price → expected = unit_amount, currency = price.currency
+ *   1. `item.stripePriceId`          → retrieve the Stripe Price → expected = unit_amount, currency = price.currency
+ *      (first, because the checkout charges it even when a priceCents is set too)
+ *   2. else `item.priceCents` (number) → expected = priceCents, currency = item.currency ?? 'pln'
  *   3. else                       → cannot verify → REFUSE (return false)
  *
  * The gate is `amount_total != null && amount_total + discount >= expected && currency matches`.
@@ -51,7 +52,8 @@ function getStripe(): Stripe {
  *
  * On refusal: emits a `payment_mismatch` security alert (Discord + structured
  * log via notifyEvent) AND a console.error, then returns false so the caller
- * skips the grant. NEVER throws — a thrown error here would 500 the webhook.
+ * skips the grant. A failed lookup is not a refusal: it throws, POST answers 500
+ * and Stripe sends the event again.
  */
 /** The amount + currency the checkout route stamped into the session, when it did. */
 function stampedExpected(session: Stripe.Checkout.Session): { cents: number; currency: string } | null {
@@ -84,81 +86,58 @@ async function verifyAmount(
     return false
   }
 
-  try {
-    if (!item) {
-      return await refuse('item not found (lookup failed)')
-    }
-
-    let expected: number | null = null
-    let expectedCurrency: string | null = null
-
-    // Prefer the server-stamped metadata values (set by /api/apps/checkout for
-    // both single-price and tiered products). These are authoritative because
-    // they capture the EXACT amount the checkout route chose — including tier
-    // prices (the root `priceCents` is 0 for tiered products, so falling through
-    // to `item.priceCents` would make this gate a no-op for every tier purchase).
-    // Falls back to the item fields for back-compat with old sessions (pre-stamp)
-    // and Payment Links that don't go through our checkout route.
-    const stamped = stampedExpected(session)
-    if (stamped) {
-      expected = stamped.cents
-      expectedCurrency = stamped.currency
-    } else if (typeof item.priceCents === 'number') {
-      expected = item.priceCents
-      expectedCurrency = typeof item.currency === 'string' ? item.currency : 'pln'
-    } else if (typeof item.stripePriceId === 'string' && item.stripePriceId) {
-      // No local price stored → resolve the real price from Stripe. unit_amount
-      // is in minor units and matches amount_total's unit.
-      const price = await getStripe().prices.retrieve(item.stripePriceId)
-      expected = price.unit_amount ?? null
-      expectedCurrency = price.currency ?? null
-    }
-
-    if (expected == null || expectedCurrency == null) {
-      // No priceCents AND no usable stripePriceId → we cannot know the real
-      // price, so we cannot prove the buyer paid it. Refuse + alert.
-      return await refuse('no priceCents and no resolvable stripePriceId — cannot verify')
-    }
-
-    const paid = session.amount_total
-    // Promotion-code discount applied by Stripe (0 when no code was used). Only a
-    // positive number counts: a string would turn `paid + discount` into string
-    // concatenation and wave an underpayment through.
-    const rawDiscount = session.total_details?.amount_discount
-    const discount = typeof rawDiscount === 'number' && rawDiscount > 0 ? rawDiscount : 0
-    const paidCurrency = session.currency?.toLowerCase()
-    const currencyOk = paidCurrency === expectedCurrency.toLowerCase()
-    // `>=` is intentional: a fuller payment (tax/VAT/tip) must NOT false-reject.
-    const amountOk = typeof paid === 'number' && paid + discount >= expected
-
-    if (!amountOk || !currencyOk) {
-      const reason = !currencyOk
-        ? `currency mismatch (paid ${paidCurrency}, expected ${expectedCurrency})`
-        : `underpayment (paid ${paid} + discount ${discount}, expected >= ${expected})`
-      return await refuse(reason, expected, expectedCurrency)
-    }
-    return true
-  } catch (err) {
-    // A Stripe price lookup failure (or anything unexpected) must fail CLOSED:
-    // we couldn't verify the price, so we refuse the grant rather than risk a
-    // free fulfillment. Best-effort alert; never throw out of the webhook.
-    console.error(
-      `[stripe webhook] amount verification threw (${itemLabel}, session ${session.id}); refusing grant:`,
-      err,
-    )
-    try {
-      await notifyEvent('payment_mismatch', {
-        item: itemLabel,
-        paid: session.amount_total ?? undefined,
-        currency: session.currency ?? 'pln',
-        orderId: session.id,
-        email,
-      })
-    } catch {
-      /* notifyEvent never throws, but belt-and-braces */
-    }
-    return false
+  if (!item) {
+    return await refuse('item not found (lookup failed)')
   }
+
+  let expected: number | null = null
+  let expectedCurrency: string | null = null
+
+  // Prefer the server-stamped metadata values (set by /api/apps/checkout for
+  // both single-price and tiered products). These are authoritative because
+  // they capture the EXACT amount the checkout route chose — including tier
+  // prices (the root `priceCents` is 0 for tiered products, so falling through
+  // to `item.priceCents` would make this gate a no-op for every tier purchase).
+  // Falls back to the item fields for back-compat with old sessions (pre-stamp)
+  // and Payment Links that don't go through our checkout route.
+  const stamped = stampedExpected(session)
+  if (stamped) {
+    expected = stamped.cents
+    expectedCurrency = stamped.currency
+  } else if (typeof item.stripePriceId === 'string' && item.stripePriceId) {
+    // unit_amount is in minor units and matches amount_total's unit.
+    const price = await getStripe().prices.retrieve(item.stripePriceId)
+    expected = price.unit_amount ?? null
+    expectedCurrency = price.currency ?? null
+  } else if (typeof item.priceCents === 'number') {
+    expected = item.priceCents
+    expectedCurrency = typeof item.currency === 'string' ? item.currency : 'pln'
+  }
+
+  if (expected == null || expectedCurrency == null) {
+    // No priceCents AND no usable stripePriceId → we cannot know the real
+    // price, so we cannot prove the buyer paid it. Refuse + alert.
+    return await refuse('no priceCents and no resolvable stripePriceId — cannot verify')
+  }
+
+  const paid = session.amount_total
+  // Promotion-code discount applied by Stripe (0 when no code was used). Only a
+  // positive number counts: a string would turn `paid + discount` into string
+  // concatenation and wave an underpayment through.
+  const rawDiscount = session.total_details?.amount_discount
+  const discount = typeof rawDiscount === 'number' && rawDiscount > 0 ? rawDiscount : 0
+  const paidCurrency = session.currency?.toLowerCase()
+  const currencyOk = paidCurrency === expectedCurrency.toLowerCase()
+  // `>=` is intentional: a fuller payment (tax/VAT/tip) must NOT false-reject.
+  const amountOk = typeof paid === 'number' && paid + discount >= expected
+
+  if (!amountOk || !currencyOk) {
+    const reason = !currencyOk
+      ? `currency mismatch (paid ${paidCurrency}, expected ${expectedCurrency})`
+      : `underpayment (paid ${paid} + discount ${discount}, expected >= ${expected})`
+    return await refuse(reason, expected, expectedCurrency)
+  }
+  return true
 }
 
 export async function POST(req: NextRequest) {
@@ -231,11 +210,13 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
 
     // ── Fix 1: payment_status gate (MONEY-CRITICAL) ─────────────────────────
     // Require `paid` before ANY fulfillment branch runs. `completed` fires even
-    // when the money has NOT settled (async P24/BLIK in `processing`/`unpaid`, or
-    // a $0/mis-configured session) — granting on those = free access. The async
-    // success path re-enters here already `paid`, so the SAME gate admits it. We
-    // only ever refuse to grant on unpaid, never the inverse.
-    const paymentOk = session.payment_status === 'paid'
+    // when the money has NOT settled (async P24/BLIK in `processing`/`unpaid`) —
+    // granting on those = free access. The async success path re-enters here
+    // already `paid`, so the SAME gate admits it.
+    // `no_payment_required` = a promotion code took off the whole price. It is let
+    // through to verifyAmount, which counts only Stripe's own discount, so a
+    // session that is free for any other reason is still refused, with an alert.
+    const paymentOk = session.payment_status === 'paid' || session.payment_status === 'no_payment_required'
     if (!paymentOk) {
       console.warn(
         JSON.stringify({
@@ -274,20 +255,15 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
         currency?: unknown
         stripePriceId?: unknown
       }
-      let programDoc: PriceDoc | null = null
-      try {
-        programDoc = (await payload.findByID({
-          collection: 'program',
-          id: programId,
-          depth: 0,
-          overrideAccess: true,
-        })) as unknown as PriceDoc
-      } catch (lookupErr) {
-        console.error(
-          `[stripe webhook] program lookup failed for price verification (program ${programId}); refusing grant:`,
-          lookupErr,
-        )
-      }
+      // A deleted program is null and refused with an alert; a database error
+      // throws, so that Stripe retries instead of the buyer losing the course.
+      const programDoc = (await payload.findByID({
+        collection: 'program',
+        id: programId,
+        depth: 0,
+        overrideAccess: true,
+        disableErrors: true,
+      })) as unknown as PriceDoc | null
 
       const reconciled = await verifyAmount(session, programDoc, `program ${programIdRaw}`, email)
       // On mismatch verifyAmount already logged + alerted; skip the grant (clean
@@ -319,6 +295,9 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
         })
       }
       const { user, isNew } = await findOrCreateCustomer(payload, email)
+      const alreadyOwned = (user.purchases ?? []).some(
+        (p) => String(typeof p === 'object' && p ? p.id : p) === String(programId),
+      )
 
       // Normalize + dedupe (idempotent against re-delivery of the same purchase).
       // The grant is the critical, idempotent side effect — do it first.
@@ -338,10 +317,13 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
       const cohortResult = await assignToCohortIfCohortProgram(payload, user.id, programId as number).catch(
         () => 'error' as const,
       )
-      if (cohortResult === 'no-cohort')
-        console.error(`[stripe webhook] program ${programIdRaw}: brak kohorty do przypisania dla ${email}`)
-      else if (cohortResult === 'error')
-        console.error(`[stripe webhook] program ${programIdRaw}: przypisanie do kohorty nie powiodło się dla ${email}`)
+      // Without a cohort the buyer sees no lesson: somebody has to assign one.
+      if (cohortResult === 'no-cohort' || cohortResult === 'error')
+        await notifyEvent('needs_attention', {
+          item: `program ${programIdRaw}: kupujący bez kohorty (${cohortResult}), przypisz ręcznie`,
+          orderId: session.id,
+          email,
+        })
 
       // Ledger row (never throws, own transaction). false = this session was
       // already recorded (re-delivery / second checkout event): the grant above
@@ -358,6 +340,13 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
         ...orderSource(session.metadata),
       })
       if (fresh) {
+        // Bought while logged out (e.g. on a landing), so the checkout could not tell.
+        if (alreadyOwned)
+          await notifyEvent('needs_attention', {
+            item: `${programDoc?.slug}: kupione drugi raz na to samo konto, zaproponuj zwrot (dostęp zostanie)`,
+            orderId: session.id,
+            email,
+          })
         // Observability: the grant above is durable — fire the sales-pulse ping.
         // Best-effort (notifyEvent never throws); placed AFTER the grant so a
         // failing log/Discord POST can never break or roll back access.
@@ -487,27 +476,18 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
       // BEFORE creating the download grant. A cheap/mis-keyed session must not
       // unlock an expensive download. We re-fetch the full product for the email
       // title below; this lookup is depth:0 and just for verification.
-      let productDoc:
-        | { slug?: string; priceCents?: unknown; currency?: unknown; stripePriceId?: unknown }
-        | null = null
-      try {
-        productDoc = (await payload.findByID({
-          collection: 'products',
-          id: productId,
-          depth: 0,
-          overrideAccess: true,
-        })) as unknown as {
-          slug?: string
-          priceCents?: unknown
-          currency?: unknown
-          stripePriceId?: unknown
-        }
-      } catch (lookupErr) {
-        console.error(
-          `[stripe webhook] product lookup failed for price verification (product ${productId}); refusing grant:`,
-          lookupErr,
-        )
-      }
+      const productDoc = (await payload.findByID({
+        collection: 'products',
+        id: productId,
+        depth: 0,
+        overrideAccess: true,
+        disableErrors: true, // deleted = refused with an alert; a database error throws
+      })) as unknown as {
+        slug?: string
+        priceCents?: unknown
+        currency?: unknown
+        stripePriceId?: unknown
+      } | null
 
       const appReconciled = await verifyAmount(
         session,
@@ -547,6 +527,7 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
         email,
         amountPaid: session.amount_total ?? undefined,
         currency: session.currency ?? undefined,
+        ...orderSource(session.metadata),
       })
       // Observability: the download grant is durable once fulfillAppPurchase
       // returns. Fire the sales-pulse ping AFTER it (best-effort, never throws).
@@ -655,9 +636,9 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
     // Fix 2 NOTE: there is NO Payload price to reconcile against here — the NDQS
     // amount is fixed on the OWNER'S Stripe Payment Link (an external, trusted
     // price), and the session carries no programId/productId we could look up. So
-    // we gate on `paymentOk` ONLY (Fix 1): a paid session is sufficient to enroll.
+    // we gate on `paid` ONLY (Fix 1): a paid session is sufficient to enroll.
     const ndqsCourseId = session.metadata?.ndqsCourseId
-    if (email && ndqsCourseId && !programIdRaw && !productIdRaw && paymentOk) {
+    if (email && ndqsCourseId && !programIdRaw && !productIdRaw && session.payment_status === 'paid') {
       const { enrollNdqsByEmail } = await import('@/utilities/ndqsEnroll')
       const r = await enrollNdqsByEmail({ email, courseId: ndqsCourseId })
       if (!r.ok) {
@@ -721,144 +702,122 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
   // original Checkout Session metadata, so we walk back: charge.payment_intent →
   // find the Session for that PaymentIntent → read its metadata + buyer email.
   // We revoke ALL three purchase kinds (Fix 3): NDQS enrollment, course access
-  // (programId removed from user.purchases) and app downloads (download-grant
-  // expired). Best-effort, same policy as the fulfillment branches above:
-  // a failure is logged, the stripe-events row + 200 still happen below — never throw.
+  // (programId removed from user.purchases) and app downloads (download-grants
+  // expired). Every step is idempotent and an error throws: POST alerts and
+  // Stripe retries, instead of the access staying silently.
   if (event.type === 'charge.refunded') {
     const charge = event.data.object as Stripe.Charge
     const paymentIntent =
       typeof charge.payment_intent === 'string'
         ? charge.payment_intent
         : (charge.payment_intent?.id ?? undefined)
-    if (paymentIntent) {
-      try {
-        const sessions = await getStripe().checkout.sessions.list({
-          payment_intent: paymentIntent,
-          limit: 1,
+    const session = paymentIntent
+      ? (await getStripe().checkout.sessions.list({ payment_intent: paymentIntent, limit: 1 })).data[0]
+      : undefined
+    if (session) {
+      const { ndqsCourseId, programId: programIdRaw, bumpProgramId: bumpIdRaw, productId: productIdRaw } =
+        session.metadata ?? {}
+      const email = session.customer_details?.email ?? session.customer_email ?? undefined
+      const attention = (item: string) => notifyEvent('needs_attention', { item, orderId: session.id, email })
+
+      await markOrderRefunded(payload, session.id, charge.amount_refunded)
+
+      // A PARTIAL refund (e.g. the sprint price returned on an audit order) keeps
+      // access: revoke only when the whole charge is refunded.
+      const fullRefund = charge.refunded === true
+      if (!fullRefund) {
+        await notifyEvent('refund', {
+          item: `częściowy zwrot ${(charge.amount_refunded / 100).toFixed(2)} ${charge.currency.toUpperCase()}, dostęp zostaje`,
+          orderId: session.id,
+          email,
         })
-        const session = sessions.data[0]
-        const ndqsCourseId = session?.metadata?.ndqsCourseId
-        const programIdRaw = session?.metadata?.programId
-        const bumpIdRaw = session?.metadata?.bumpProgramId
-        const productIdRaw = session?.metadata?.productId
-        const email =
-          session?.customer_details?.email ?? session?.customer_email ?? undefined
+      }
 
-        if (session?.id) await markOrderRefunded(payload, session.id, charge.amount_refunded)
+      // ── 1) NDQS revoke ──────────────────────────────────────────────────
+      if (fullRefund && ndqsCourseId && email) {
+        const { revokeNdqsByEmail } = await import('@/utilities/ndqsRevoke')
+        const r = await revokeNdqsByEmail({ email, courseId: ndqsCourseId })
+        if (r.ok) await notifyEvent('refund', { item: `course ${ndqsCourseId}`, orderId: session.id, email })
+        else await attention(`zwrot: nie udało się odebrać kursu NDQS ${ndqsCourseId} (status ${r.status})`)
+      }
 
-        // A PARTIAL refund (e.g. the sprint price returned on an audit order) keeps
-        // access: revoke only when the whole charge is refunded.
-        const fullRefund = charge.refunded === true
-        if (!fullRefund) {
-          await notifyEvent('refund', {
-            item: `częściowy zwrot ${(charge.amount_refunded / 100).toFixed(2)} ${charge.currency.toUpperCase()}, dostęp zostaje`,
-            orderId: session?.id,
-            email,
+      // ── 2) Course revoke: main program and the bump bought with it, except
+      // what another, not refunded order paid for (a course bought twice).
+      if (fullRefund && programIdRaw && email) {
+        const asId = (raw: string) => (Number.isNaN(Number(raw)) ? raw : Number(raw))
+        const user = (
+          await payload.find({
+            collection: 'users',
+            where: { email: { equals: accountEmail(email) } },
+            limit: 1,
+            overrideAccess: true,
           })
-        }
-
-        // ── 1) NDQS revoke (the original durable revoke — runs first) ───────
-        if (fullRefund && ndqsCourseId && email) {
-          const { revokeNdqsByEmail } = await import('@/utilities/ndqsRevoke')
-          const r = await revokeNdqsByEmail({ email, courseId: ndqsCourseId })
-          if (!r.ok) {
-            console.error(
-              `[stripe webhook] NDQS revoke failed (course ${ndqsCourseId}, ${email}) status=${r.status}; event recorded, recover by re-POSTing revoke-enrollment`,
-            )
-          } else {
-            // Revoke succeeded → access removal is durable. Refund pulse ping.
-            // Best-effort (notifyEvent never throws) and AFTER the revoke.
-            await notifyEvent('refund', { item: `course ${ndqsCourseId}`, orderId: session?.id, email })
+        ).docs[0]
+        if (!user) {
+          await attention(`zwrot za program ${programIdRaw}: nie ma konta z tym e-mailem, odbierz dostęp ręcznie`)
+        } else {
+          const paidElsewhere = await paidItems(payload, 'courses', email, session.id)
+          const revoked: Array<string | number> = []
+          for (const id of [programIdRaw, ...(bumpIdRaw ? [bumpIdRaw] : [])].map(asId)) {
+            const slug = paidElsewhere.size
+              ? (await payload.findByID({ collection: 'program', id, depth: 0, overrideAccess: true, disableErrors: true }))?.slug
+              : undefined
+            if (slug && paidElsewhere.has(slug)) await attention(`zwrot za ${slug}: dostęp zostaje, opłacony też w innym zamówieniu`)
+            else revoked.push(id)
           }
-        }
-
-        // ── 2) Course revoke (Fix 3): remove the refunded programId from the
-        // buyer's purchases. Best-effort + idempotent — removing an id that is
-        // already absent is a no-op. Isolated try/catch so a failure here can
-        // never break the NDQS revoke above nor the stripe-events write below.
-        if (fullRefund && programIdRaw && email) {
-          try {
-            const programId = Number.isNaN(Number(programIdRaw))
-              ? programIdRaw
-              : Number(programIdRaw)
-            const found = await payload.find({
+          const ids = (user.purchases ?? []).map((p) => (typeof p === 'object' && p ? p.id : p))
+          // Compare by string so a numeric id and its string form both match.
+          const next = ids.filter((id) => !revoked.some((gone) => String(gone) === String(id)))
+          if (next.length !== ids.length) {
+            await payload.update({
               collection: 'users',
-              where: { email: { equals: accountEmail(email) } },
-              limit: 1,
+              id: user.id,
+              data: { purchases: next } as never,
               overrideAccess: true,
             })
-            const user = found.docs[0] as { id: number | string; purchases?: unknown } | undefined
-            if (user) {
-              const current = (user.purchases ?? []) as Array<string | number | { id: string | number }>
-              const ids = current.map((p) =>
-                typeof p === 'object' && p ? p.id : p,
-              )
-              // Compare by string so a numeric id and its string form both match.
-              // A full refund also takes back the order bump bought in the same session.
-              const targets = new Set([String(programId), ...(bumpIdRaw ? [String(bumpIdRaw)] : [])])
-              const next = ids.filter((id) => !targets.has(String(id)))
-              if (next.length !== ids.length) {
-                await payload.update({
-                  collection: 'users',
-                  id: user.id,
-                  data: { purchases: next } as never,
-                  overrideAccess: true,
-                })
-                await notifyEvent('refund', {
-                  item: `program ${programIdRaw}${bumpIdRaw ? ` + bump ${bumpIdRaw}` : ''}`,
-                  orderId: session?.id,
-                  email,
-                })
-              }
-              // Tryb kohortowy: zdejmij membership przy refundzie. Best-effort,
-              // idempotentne — brak membershipu to no-op. Poza gate'em na zmianę
-              // purchases, żeby re-delivered refund też domknął sprzątanie.
-              const { removeCohortMembership } = await import('@/utilities/cohortAssign')
-              await removeCohortMembership(payload, user.id as number, programId as number).catch(() => {})
-            }
-          } catch (courseErr) {
-            console.error(
-              `[stripe webhook] course refund revoke failed (program ${programIdRaw}, ${email}); event recorded, continuing:`,
-              courseErr,
-            )
+            await notifyEvent('refund', { item: `program ${revoked.join(' + bump ')}`, orderId: session.id, email })
+          }
+          // Tryb kohortowy: brak membershipu to no-op. Poza gate'em na zmianę
+          // purchases, żeby re-delivered refund też domknął sprzątanie.
+          if (revoked.includes(asId(programIdRaw))) {
+            const { removeCohortMembership } = await import('@/utilities/cohortAssign')
+            await removeCohortMembership(payload, user.id, asId(programIdRaw) as number)
           }
         }
+      }
 
-        // ── 3) App revoke (Fix 3): expire the download-grant for this session
-        // so the download link stops working. Idempotent — a missing grant is a
-        // no-op. We EXPIRE (set expiresAt to the past) rather than delete so the
-        // refund leaves an audit trail on the grant row. Isolated best-effort.
-        if (fullRefund && productIdRaw && session?.id) {
-          try {
-            const grants = await payload.find({
-              collection: 'download-grants',
-              where: { stripeSessionId: { equals: session.id } },
-              limit: 1,
-              overrideAccess: true,
-            })
-            const grant = grants.docs[0] as { id: number | string } | undefined
-            if (grant) {
-              await payload.update({
-                collection: 'download-grants',
-                id: grant.id,
-                // 1s in the past → the download route's expiry check rejects it.
-                data: { expiresAt: new Date(Date.now() - 1000).toISOString() } as never,
-                overrideAccess: true,
-              })
-              await notifyEvent('refund', { item: `product ${productIdRaw}`, orderId: session?.id, email })
-            }
-          } catch (appErr) {
-            console.error(
-              `[stripe webhook] app refund revoke failed (product ${productIdRaw}, session ${session.id}); event recorded, continuing:`,
-              appErr,
-            )
-          }
-        }
-      } catch (err) {
-        console.error(
-          `[stripe webhook] refund handling failed (payment_intent ${paymentIntent}); event recorded, continuing:`,
-          err,
-        )
+      // ── 3) App revoke: every link this buyer has to the product, also the ones
+      // from "new version" mails; only this order's link when another order paid
+      // for it. We EXPIRE rather than delete, so the refund leaves a trail.
+      if (fullRefund && productIdRaw) {
+        const productId = Number.isNaN(Number(productIdRaw)) ? productIdRaw : Number(productIdRaw)
+        const slug = (
+          await payload.findByID({ collection: 'products', id: productId, depth: 0, overrideAccess: true, disableErrors: true })
+        )?.slug
+        const keepOthers = !email || (!!slug && (await paidItems(payload, 'apps', email, session.id)).has(slug))
+        const { docs: grants } = await payload.find({
+          collection: 'download-grants',
+          where: {
+            or: [
+              { stripeSessionId: { equals: session.id } },
+              ...(keepOthers
+                ? []
+                : [{ and: [{ product: { equals: productId } }, { email: { in: [email, accountEmail(email)] } }] }]),
+            ],
+          },
+          limit: 200,
+          depth: 0,
+          overrideAccess: true,
+        })
+        for (const grant of grants)
+          await payload.update({
+            collection: 'download-grants',
+            id: grant.id,
+            // 1s in the past → the download route's expiry check rejects it.
+            data: { expiresAt: new Date(Date.now() - 1000).toISOString() } as never,
+            overrideAccess: true,
+          })
+        if (grants.length) await notifyEvent('refund', { item: `product ${productIdRaw}`, orderId: session.id, email })
       }
     }
   }

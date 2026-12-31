@@ -41,10 +41,16 @@ export async function assignToCohortIfCohortProgram(
       overrideAccess: true,
     })
   } catch (err) {
-    const msg = String((err as Error)?.message || '').toLowerCase()
-    if (msg.includes('duplicate key') || msg.includes('unique'))
-      // unikalny (user, program) → już przypisany (re-delivery webhooka)
-      return 'already'
+    // unikalny (user, program) → już przypisany (re-delivery webhooka). Payload zamienia błąd bazy
+    // na „field is invalid”, więc pytamy o wiersz zamiast czytać komunikat.
+    const existing = await payload.find({
+      collection: 'cohort-members',
+      where: { and: [{ user: { equals: userId } }, { program: { equals: programId } }] },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    if (existing.docs.length) return 'already'
     console.error('[cohortAssign] membership create failed:', err)
     return 'error'
   }

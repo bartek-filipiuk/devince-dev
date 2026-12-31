@@ -13,9 +13,13 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const constructEvent = vi.fn()
+const sessionsList = vi.fn()
+const notifyEvent = vi.fn(async (_kind: string, _payload: { item?: string; orderId?: string }) => {})
+vi.mock('@/utilities/notify', () => ({ notifyEvent }))
 vi.mock('stripe', () => ({
   default: class {
     webhooks = { constructEvent }
+    checkout = { sessions: { list: sessionsList } }
   },
 }))
 const sendCourseAccessEmail = vi.fn(async (_mail: { to: string; token: string; isNew: boolean }) => {})
@@ -34,7 +38,6 @@ describe.skipIf(!DB)('a paid course, real database', () => {
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URI', DB)
     vi.stubEnv('PAYLOAD_SECRET', 'test-only-not-a-secret')
-    vi.stubEnv('DISCORD_WEBHOOK_URL', '')
     const { getPayload } = await import('payload')
     payload = await getPayload({ config: (await import('@payload-config')).default })
     const program = await payload.create({
@@ -61,27 +64,38 @@ describe.skipIf(!DB)('a paid course, real database', () => {
 
   beforeEach(() => vi.clearAllMocks())
 
-  async function pay(email: string, eventId = `evt_${randomUUID()}`, sessionId = `cs_${randomUUID()}`) {
-    constructEvent.mockReturnValueOnce({
-      id: eventId,
-      type: 'checkout.session.completed',
-      data: {
-        object: {
-          id: sessionId,
-          payment_status: 'paid',
-          amount_total: 4700,
-          currency: 'pln',
-          customer_details: { email },
-          metadata: { programId: String(programId), expectedCents: '4700', expectedCurrency: 'pln' },
-        },
-      },
-    })
+  async function send(type: string, object: Record<string, unknown>, id = `evt_${randomUUID()}`) {
+    constructEvent.mockReturnValueOnce({ id, type, data: { object } })
     const { POST } = await import('./route')
-    const res = await POST(
-      new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}' }),
-    )
-    return { status: res.status, eventId, sessionId }
+    return (await POST(new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}' }))).status
   }
+
+  const checkout = (email: string, id = `cs_${randomUUID()}`, over: Record<string, unknown> = {}) => ({
+    id,
+    payment_status: 'paid',
+    amount_total: 4700,
+    currency: 'pln',
+    customer_details: { email },
+    metadata: { programId: String(programId), expectedCents: '4700', expectedCurrency: 'pln' },
+    ...over,
+  })
+
+  async function pay(email: string, eventId = `evt_${randomUUID()}`, sessionId = `cs_${randomUUID()}`) {
+    return { status: await send('checkout.session.completed', checkout(email, sessionId), eventId), eventId, sessionId }
+  }
+
+  async function refund(session: Record<string, unknown>, amount = 4700) {
+    sessionsList.mockResolvedValueOnce({ data: [session] })
+    return send('charge.refunded', {
+      id: `ch_${randomUUID()}`,
+      payment_intent: 'pi_1',
+      refunded: amount === 4700,
+      amount_refunded: amount,
+      currency: 'pln',
+    })
+  }
+
+  const attention = () => notifyEvent.mock.calls.filter(([kind]) => kind === 'needs_attention').map(([, p]) => p.orderId)
 
   const accounts = async (email: string) =>
     (await payload.find({ collection: 'users', where: { email: { equals: email } }, depth: 0, overrideAccess: true }))
@@ -125,6 +139,53 @@ describe.skipIf(!DB)('a paid course, real database', () => {
     expect(await accounts(`jan-${id}@example.com`)).toHaveLength(1)
     expect(await orders(sessionId)).toBe(1)
     expect(sendCourseAccessEmail.mock.calls[1]?.[0]).toMatchObject({ isNew: false })
+  })
+
+  it('a code for the whole price gives the course; a session that is free without a code does not', async () => {
+    const free = { payment_status: 'no_payment_required', amount_total: 0 }
+    const [withCode, without] = [`code-${randomUUID()}@example.com`, `free-${randomUUID()}@example.com`]
+    const code = checkout(withCode, undefined, { ...free, total_details: { amount_discount: 4700 } })
+    expect(await send('checkout.session.completed', code)).toBe(200)
+    expect((await accounts(withCode)).map((user) => user.purchases)).toEqual([[programId]])
+    expect(await send('checkout.session.completed', checkout(without, undefined, free))).toBe(200)
+    expect(await accounts(without)).toHaveLength(0)
+    expect(notifyEvent).toHaveBeenCalledWith('payment_mismatch', expect.anything())
+  })
+
+  it('a course that no longer exists is refused with an alert; a database error is retried', async () => {
+    const gone = checkout('gone@example.com', undefined, { metadata: { programId: '999999' } })
+    expect(await send('checkout.session.completed', gone)).toBe(200)
+    expect(notifyEvent).toHaveBeenCalledWith('payment_mismatch', expect.anything())
+    vi.clearAllMocks()
+    const broken = vi.spyOn(payload, 'findByID').mockRejectedValueOnce(new Error('connection lost'))
+    expect((await pay(`db-${randomUUID()}@example.com`)).status).toBe(500)
+    expect(notifyEvent.mock.calls.map(([kind]) => kind)).toEqual(['fulfillment_failed'])
+    broken.mockRestore()
+  })
+
+  it('bought twice: the owner is told, the refund of one keeps the course, the refund of both takes it', async () => {
+    const email = `twice-${randomUUID()}@example.com`
+    const first = await pay(email)
+    expect(attention()).toEqual([])
+    const second = await pay(email.toUpperCase())
+    expect(attention()).toEqual([second.sessionId])
+    expect(await refund(checkout(email.toUpperCase(), second.sessionId))).toBe(200)
+    expect((await accounts(email))[0].purchases).toEqual([programId])
+    expect(await refund(checkout(email, first.sessionId), 1000)).toBe(200)
+    expect((await accounts(email))[0].purchases).toEqual([programId])
+    expect(await refund(checkout(email, first.sessionId))).toBe(200)
+    expect((await accounts(email))[0].purchases ?? []).toEqual([])
+  })
+
+  it('a refund that cannot take the access back is reported, or retried', async () => {
+    const email = `moved-${randomUUID()}@example.com`
+    const { sessionId } = await pay(email)
+    const [user] = await accounts(email)
+    await payload.update({ collection: 'users', id: user.id, data: { email: `new-${email}` }, overrideAccess: true })
+    expect(await refund(checkout(email, sessionId))).toBe(200)
+    expect(attention()).toEqual([sessionId])
+    sessionsList.mockRejectedValueOnce(new Error('Stripe is down'))
+    expect(await send('charge.refunded', { id: 'ch', payment_intent: 'pi_1', refunded: true, amount_refunded: 1 })).toBe(500)
   })
 
   it('a free course claimed by a new e-mail creates the account too', async () => {

@@ -5,7 +5,10 @@
 # `pnpm build`, uruchamiany niżej) i NO `test:e2e` (needs a running server).
 name: ci
 on:
-  push: {}
+  # main runs it as the first job of deploy.yml: a red commit is not deployed
+  workflow_call: {}
+  push:
+    branches-ignore: [main]
   pull_request: {}
   # standing goals: skończona praca jest re-weryfikowana codziennie, nie tylko
   # przy pushu — failure = mail z GitHuba (odpowiednik verify-goals + alert)

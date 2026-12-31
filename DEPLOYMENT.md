@@ -19,7 +19,7 @@
 git push main → GitHub Actions → Coolify API → Docker build → rolling deploy
 ```
 
-1. Push or merge to `main` triggers `.github/workflows/deploy.yml`
+1. Push or merge to `main` triggers `.github/workflows/deploy.yml`; it runs `ci.yml` first and stops when it is red
 2. GitHub Actions calls Coolify API to queue a deployment
 3. Coolify pulls the repo, builds Docker image from `Dockerfile`
 4. Coolify does a rolling update — new container starts, old one stops

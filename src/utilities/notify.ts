@@ -36,6 +36,8 @@ export type EventKind =
   // The Stripe webhook threw: the buyer may have paid and has nothing yet. Stripe
   // retries, so this repeats until the event goes through. Payload: { item, orderId }.
   | 'fulfillment_failed'
+  // Something the owner has to finish by hand; `item` says what. Payload: { item, orderId }.
+  | 'needs_attention'
 
 /**
  * Build the human-readable Discord line for an event. Pure + total: it reads
@@ -111,6 +113,8 @@ export function formatDiscord(kind: EventKind, payload: Record<string, unknown>)
       return join(['❌ **Płatność async nieudana**', item, orderId])
     case 'bump_dropped':
       return join(['⚠️ **Order bump pominięty**', item, orderId])
+    case 'needs_attention':
+      return join(['⚠️ **Do zrobienia ręcznie**', item, orderId])
     case 'fulfillment_failed':
       return join([
         '🚨 **Webhook Stripe padł, klient mógł zapłacić i nic nie dostać**',

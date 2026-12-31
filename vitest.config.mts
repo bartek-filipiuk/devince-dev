@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // The first import of Payload takes seconds on a busy machine, and a red run now blocks a deployment.
+    testTimeout: 20_000,
   },
 })

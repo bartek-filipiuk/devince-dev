@@ -4,6 +4,8 @@ import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { buildLineItem } from '@/utilities/checkoutLineItem'
 import { notifyEvent } from '@/utilities/notify'
+import { utmLabels } from '@/utilities/orderSource'
+import { clientIp, createRateLimiter, ipKey } from '@/utilities/rateLimit'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -18,14 +20,21 @@ function getStripe(): Stripe {
   return stripeClient
 }
 
+// Each accepted request opens a Stripe session and pings Discord. Far above what a buyer needs.
+const perIp = createRateLimiter({ max: 20, windowMs: 10 * 60_000 })
+
 const APPS_URL = () => process.env.NEXT_PUBLIC_APPS_URL ?? 'https://apps.devince.dev'
 
 export async function POST(req: NextRequest) {
+  if (!perIp.check(ipKey(clientIp(req.headers))))
+    return NextResponse.json({ error: 'too many requests' }, { status: 429 })
   let slug: unknown
   let consent: unknown
   let locale: unknown
   let newsletter: unknown
   let tierIndex: unknown
+  // The visit's UTM values, for the orders ledger only (see orderSource.ts).
+  let utm: Partial<Record<string, unknown>> = {}
   // Two entry shapes, one legal gate (mirrors /api/courses/checkout):
   //  - JSON: the platform's own BuyButton / ProductTierSelector (fetch → { url }).
   //  - form POST: external landings (e.g. stronaw5dni.pl) submit a plain HTML
@@ -46,8 +55,11 @@ export async function POST(req: NextRequest) {
       consent = c === 'on' || c === 'true' ? true : c
       locale = form.get('locale')
       newsletter = form.get('newsletter') === 'on' ? true : undefined
+      utm = Object.fromEntries(form)
     } else {
-      ;({ slug, consent, locale, newsletter, tierIndex } = await req.json())
+      const body = await req.json()
+      ;({ slug, consent, locale, newsletter, tierIndex } = body)
+      utm = body
     }
   } catch {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 })
@@ -89,6 +101,8 @@ export async function POST(req: NextRequest) {
   })
   const product = found.docs[0]
   if (!product) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  // A free product is claimed by e-mail; nobody may pay for it.
+  if (product.accessMode === 'lead-magnet') return NextResponse.json({ error: 'not purchasable' }, { status: 409 })
   const files = Array.isArray(product.downloadFiles) ? product.downloadFiles : []
   if (!files.length) return NextResponse.json({ error: 'not purchasable' }, { status: 409 })
 
@@ -171,6 +185,7 @@ export async function POST(req: NextRequest) {
       // the purchase, never affects price). Stamped only when the buyer ticked
       // the box; the webhook reads it post-grant to fire a Brevo double opt-in.
       ...(newsletter === true ? { newsletter: 'true' } : {}),
+      ...utmLabels(utm),
     },
     success_url: `${APPS_URL()}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${APPS_URL()}/${product.slug}`,

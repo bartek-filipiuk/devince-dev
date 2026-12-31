@@ -66,7 +66,12 @@ describe('assignToCohortIfCohortProgram', () => {
     const none = fakePayload({ program: cohortProgram, cohorts: [] })
     expect(await assignToCohortIfCohortProgram(none as never, 1, 7)).toBe('no-cohort')
     const dup = fakePayload({ program: cohortProgram, cohorts: [{ id: 1, startDate: '2026-08-01' }] })
-    dup.create.mockRejectedValue(new Error('duplicate key'))
+    // Payload reports the unique index as "field is invalid"; the row itself tells.
+    dup.create.mockRejectedValue(new Error('The following field is invalid: user'))
+    const cohorts = dup.find.getMockImplementation()!
+    dup.find.mockImplementation(async (args) =>
+      args.collection === 'cohort-members' ? { docs: [{ id: 5 }] as never[] } : cohorts(args),
+    )
     expect(await assignToCohortIfCohortProgram(dup as never, 1, 7)).toBe('already')
   })
 

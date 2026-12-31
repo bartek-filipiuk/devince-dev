@@ -33,10 +33,14 @@ vi.mock('@payload-config', () => ({ default: Promise.resolve({}) }))
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
+// The route limits requests per address; every test request comes from its own.
+let client = 0
+const from = () => ({ 'x-forwarded-for': `198.51.100.${++client}` })
+
 function makeReq(body: Record<string, unknown>): NextRequest {
   return new NextRequest('http://localhost/api/apps/checkout', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...from() },
     body: JSON.stringify(body),
   })
 }
@@ -88,6 +92,21 @@ describe('POST /api/apps/checkout — tier-price validation', () => {
     const res = await POST(makeReq({ slug: 'my-app', consent: false }))
     expect(res.status).toBe(400)
     expect(sessionsCreate).not.toHaveBeenCalled()
+  })
+
+  it('a free product cannot be paid for (409)', async () => {
+    const { POST } = await import('./route')
+    mockProduct({ ...SINGLE_PRICE_PRODUCT, accessMode: 'lead-magnet' })
+    expect((await POST(makeReq({ slug: 'my-app', consent: true }))).status).toBe(409)
+    expect(sessionsCreate).not.toHaveBeenCalled()
+  })
+
+  it('stamps the UTM of the visit', async () => {
+    const { POST } = await import('./route')
+    mockProduct(SINGLE_PRICE_PRODUCT)
+    await POST(makeReq({ slug: 'my-app', consent: true, utm_source: 'youtube', utm_content: 'a@b.pl' }))
+    const { metadata } = sessionsCreate.mock.calls[0][0]
+    expect([metadata.utm_source, metadata.utm_content]).toEqual(['youtube', undefined])
   })
 
   it('single-price: creates session with productId metadata', async () => {
@@ -288,7 +307,7 @@ describe('POST /api/apps/checkout — form-urlencoded (zewnętrzny landing)', ()
   const makeForm = (body: string) =>
     new NextRequest('http://localhost/api/apps/checkout', {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...from() },
       body,
     })
 

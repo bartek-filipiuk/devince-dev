@@ -29,9 +29,10 @@ vi.mock('stripe', () => {
 })
 
 const find = vi.fn()
+const auth = vi.fn(async (): Promise<{ user: unknown }> => ({ user: null }))
 
 vi.mock('payload', () => ({
-  getPayload: vi.fn(async () => ({ find })),
+  getPayload: vi.fn(async () => ({ find, auth })),
 }))
 
 // `@payload-config` resolves to the heavy Payload config at import time; stub it
@@ -43,10 +44,14 @@ vi.mock('@/utilities/notify', () => ({ notifyEvent }))
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
+// The route limits requests per address; every test request comes from its own.
+let client = 0
+const from = () => ({ 'x-forwarded-for': `198.51.100.${++client}` })
+
 function makeReq(body: Record<string, unknown>): NextRequest {
   return new NextRequest('http://localhost/api/courses/checkout', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...from() },
     body: JSON.stringify(body),
   })
 }
@@ -228,6 +233,7 @@ function landingForm(body: string, origin: string | null = 'https://strony.devin
     headers: {
       'content-type': 'application/x-www-form-urlencoded',
       'user-agent': 'Mozilla/5.0 test',
+      ...from(),
       ...(origin ? { origin } : {}),
     },
     body,
@@ -399,5 +405,59 @@ describe('POST /api/courses/checkout — Meta consent', () => {
     expect(md.metaConsent).toBe('1')
     expect(md.metaFbp).toBeUndefined()
     expect(md.metaFbc).toBeUndefined()
+  })
+})
+
+describe('POST /api/courses/checkout — who is logged in', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+    sessionsCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' })
+    mockPrograms(MAIN, BUMP)
+  })
+  const login = (user: Record<string, unknown>) =>
+    auth.mockResolvedValueOnce({ user: { email: 'me@example.com', roles: ['customer'], ...user } })
+  const json = () => makeReq({ slug: MAIN.slug, consent: true, locale: 'pl', bumpSlug: BUMP.slug })
+
+  it('an owner goes to the course, from the button and from a landing form; no payment is opened', async () => {
+    const { POST } = await import('./route')
+    login({ purchases: [MAIN.id] })
+    expect(await (await POST(json())).json()).toEqual({ url: `https://courses.devince.dev/${MAIN.slug}` })
+    login({ purchases: [{ id: MAIN.id }] })
+    const res = await POST(landingForm(BASE))
+    expect([res.status, res.headers.get('location')]).toEqual([303, `https://courses.devince.dev/${MAIN.slug}`])
+    expect(sessionsCreate).not.toHaveBeenCalled()
+  })
+
+  it("a buyer pays under the account's e-mail, and not for an add-on they have", async () => {
+    const { POST } = await import('./route')
+    login({ purchases: [BUMP.id] })
+    await POST(json())
+    const arg = sessionsCreate.mock.calls[0][0]
+    expect(arg.customer_email).toBe('me@example.com')
+    expect(amounts(arg)).toEqual([4700])
+    expect(arg.metadata.expectedCents).toBe('4700')
+    expect(notifyEvent).not.toHaveBeenCalledWith('bump_dropped', expect.anything())
+  })
+
+  it('nobody logged in, or an admin trying a purchase: Stripe asks for the e-mail', async () => {
+    const { POST } = await import('./route')
+    await POST(json())
+    login({ roles: ['admin'], purchases: [MAIN.id] })
+    await POST(json())
+    expect(sessionsCreate.mock.calls.map(([arg]) => 'customer_email' in arg)).toEqual([false, false])
+  })
+
+  it('one address cannot open checkout sessions without end', async () => {
+    const { POST } = await import('./route')
+    const flood = () => {
+      const req = json()
+      req.headers.set('x-forwarded-for', '203.0.113.50')
+      return POST(req)
+    }
+    const statuses = []
+    for (let i = 0; i < 21; i++) statuses.push((await flood()).status)
+    expect(statuses.filter((status) => status === 200)).toHaveLength(20)
+    expect(statuses[20]).toBe(429)
   })
 })

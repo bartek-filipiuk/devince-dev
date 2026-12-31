@@ -43,6 +43,36 @@ export async function recordOrder(payload: Payload, data: OrderInput): Promise<b
   }
 }
 
+/**
+ * Slugs this buyer has paid for in orders other than `exceptSessionId` and not got fully refunded
+ * (an order bump is stored as "main+bump"). A refund of one purchase must not take away what another paid for.
+ */
+export async function paidItems(
+  payload: Payload,
+  surface: 'courses' | 'apps',
+  email: string,
+  exceptSessionId: string,
+): Promise<Set<string>> {
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: {
+      and: [
+        { email: { in: [...new Set([email, email.trim().toLowerCase()])] } },
+        { surface: { equals: surface } },
+        { stripeSessionId: { not_equals: exceptSessionId } },
+      ],
+    },
+    limit: 200,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return new Set(
+    docs
+      .filter((order) => !order.refundedAt || (order.refundedAmount ?? 0) < (order.amountPaid ?? 0))
+      .flatMap((order) => order.item?.split('+') ?? []),
+  )
+}
+
 /** Refund stamp on the ledger row. Never throws. */
 export async function markOrderRefunded(
   payload: Payload,

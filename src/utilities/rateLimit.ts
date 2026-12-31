@@ -64,6 +64,11 @@ export function createRateLimiter(opts: {
   }
 }
 
+/** The caller's address as the proxy reports it. */
+export function clientIp(headers: Headers): string {
+  return headers.get('x-forwarded-for')?.split(',')[0]?.trim() || headers.get('x-real-ip')?.trim() || 'unknown'
+}
+
 /**
  * Limiter key for a client address: IPv4 as is, IPv6 by its /64 (one host owns the
  * whole prefix). Compressed forms are expanded first, so 2001:db8::a:1 and
