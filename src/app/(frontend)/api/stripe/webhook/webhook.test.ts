@@ -859,6 +859,31 @@ describe('seller sale notification', () => {
   })
 })
 
+describe('a first-time buyer', () => {
+  it('gets an account with a password nobody knows (Payload refuses one without it), then the course', async () => {
+    const { POST } = await import('./route')
+    setFindByID({ 'program:16': PROGRAM_16 })
+    const passwords: unknown[] = []
+    for (const id of ['cs_first', 'cs_second']) {
+      create.mockClear()
+      setFind({})
+      stageEvent(
+        completedEvent(
+          { id, payment_status: 'paid', amount_total: 4700, currency: 'pln', customer_details: { email: BUYER }, metadata: { programId: '16' } },
+          `evt_${id}`,
+        ),
+      )
+      expect((await POST(makeReq())).status).toBe(200)
+      passwords.push(create.mock.calls.map(([arg]) => arg).find((arg) => arg.collection === 'users')?.data.password)
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ collection: 'users', id: 99, data: expect.objectContaining({ purchases: [16] }) }),
+      )
+    }
+    for (const password of passwords) expect(password).toMatch(/^[0-9a-f]{64}$/)
+    expect(passwords[0]).not.toBe(passwords[1])
+  })
+})
+
 describe('orders ledger', () => {
   it('a paid course purchase writes one order row with slug, title and amount', async () => {
     const { POST } = await import('./route')

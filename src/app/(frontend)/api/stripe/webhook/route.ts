@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getPayload } from 'payload'
@@ -310,7 +311,9 @@ export async function POST(req: NextRequest) {
       if (!user) {
         user = await payload.create({
           collection: 'users',
-          data: { email, roles: ['customer'] } as never,
+          // Payload refuses an account without a password. Nobody knows this one: the buyer sets their own
+          // through the link in the access email below.
+          data: { email, roles: ['customer'], password: randomBytes(32).toString('hex') } as never,
           overrideAccess: true,
         })
         isNew = true
