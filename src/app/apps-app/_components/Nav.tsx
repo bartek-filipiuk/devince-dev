@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { t, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
 import { ThemeToggle } from './ThemeToggle'
-import { LanguageSwitch } from './LanguageSwitch'
+import { LanguageSwitch } from '../../_shared/LanguageSwitch'
 
 /**
  * Top navigation for the isolated apps subdomain. Mirrors the Sylabus-derived

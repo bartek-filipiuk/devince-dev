@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 
 import { getLocale } from '@/utilities/getLocale.server'
 import { t } from '@/i18n'
@@ -33,12 +34,14 @@ const NO_FOUC = `(function(){try{var t=localStorage.getItem('apps:theme');if(t==
  */
 export default async function AppsRootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale()
+  const pathname = (await headers()).get('x-pathname') ?? ''
 
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FOUC }} />
-        <UmamiScript />
+        {/* The address of a download page is the key to the files: not for analytics. */}
+        {pathname.includes('/download/') ? null : <UmamiScript />}
       </head>
       <body>
         <a className="skip-link" href="#main">

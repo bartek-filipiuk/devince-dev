@@ -199,7 +199,7 @@ const translations = {
     'apps.store.eyebrow': 'sklep',
     'apps.store.title': 'Aplikacje i pliki',
     'apps.store.lead':
-      'Gotowe narzędzia, szablony i pliki do pobrania — kup raz, korzystaj bez limitu.',
+      'Gotowe narzędzia, szablony i pliki do pobrania. Płacisz raz.',
     'apps.store.empty': 'Wkrótce — pracujemy nad pierwszymi produktami.',
     'apps.store.from': 'od',
     'apps.store.view': 'Zobacz',
@@ -248,7 +248,11 @@ const translations = {
     'claim.newsletter.submit': 'Zapisz mnie do newslettera',
     'claim.newsletter.done': '📧 Sprawdź skrzynkę i potwierdź zapis do newslettera.',
     'claim.newsletter.error': 'Nie udało się zapisać. Spróbuj ponownie za chwilę.',
-    'claim.used.eyebrow': 'link już wykorzystany',
+    'claim.failed.eyebrow': 'błąd po naszej stronie',
+    'claim.failed.title': 'Nie udało się odblokować dostępu',
+    'claim.failed.body': 'Link jest dalej ważny. Odśwież stronę za chwilę. Jeśli to się powtórzy, napisz na bartek@devince.dev.',
+    'claim.used.eyebrow':
+      'link już wykorzystany',
     'claim.used.title': 'Ten link został już użyty',
     'claim.used.body':
       'Dostęp został już przyznany wcześniej. Sprawdź swoją skrzynkę — wysłaliśmy maila z linkiem dostępowym. W razie problemów odpisz na tego maila.',
@@ -262,11 +266,12 @@ const translations = {
     'apps.success.eyebrow': 'zakup potwierdzony',
     'apps.success.title': 'Dziękujemy za zakup!',
     'apps.success.body':
-      'Wysłaliśmy link do pobrania na Twój adres e-mail. Sprawdź też folder spam.',
+      'Link do pobrania przyjdzie na Twój adres e-mail. Sprawdź też folder spam. Jeśli nic nie ma po 10 minutach, napisz na bartek@devince.dev.',
     'apps.success.preparing': 'Przygotowujemy Twój plik — to chwila. Link przyjdzie też mailem.',
     'apps.success.ready': 'Twój plik jest gotowy.',
     'apps.success.cta': 'Pobierz plik',
-    'apps.success.alsoEmail': 'Ten sam link wysłaliśmy na Twój adres e-mail.',
+    'apps.success.alsoEmail':
+      'Ten sam link przyjdzie też na Twój adres e-mail. Jeśli go nie widać, zajrzyj do spamu.',
 
     // Download page
     'apps.download.meta': 'Pobieranie',
@@ -679,7 +684,7 @@ const translations = {
     'apps.store.eyebrow': 'store',
     'apps.store.title': 'Apps & files',
     'apps.store.lead':
-      'Ready-made tools, templates and downloadable files — buy once, use without limits.',
+      'Ready-made tools, templates and downloadable files. You pay once.',
     'apps.store.empty': 'Coming soon — we are working on our first products.',
     'apps.store.from': 'from',
     'apps.store.view': 'View',
@@ -728,7 +733,11 @@ const translations = {
     'claim.newsletter.submit': 'Subscribe me to the newsletter',
     'claim.newsletter.done': '📧 Check your inbox and confirm the newsletter signup.',
     'claim.newsletter.error': 'Signup failed. Please try again in a moment.',
-    'claim.used.eyebrow': 'link already used',
+    'claim.failed.eyebrow': 'error on our side',
+    'claim.failed.title': 'We could not unlock your access',
+    'claim.failed.body': 'Your link is still valid. Reload this page in a moment. If it happens again, email bartek@devince.dev.',
+    'claim.used.eyebrow':
+      'link already used',
     'claim.used.title': 'This link has already been used',
     'claim.used.body':
       'Access was already granted earlier. Check your inbox — we emailed you an access link. If you have any trouble, just reply to that email.',
@@ -742,12 +751,13 @@ const translations = {
     'apps.success.eyebrow': 'purchase confirmed',
     'apps.success.title': 'Thank you for your purchase!',
     'apps.success.body':
-      'We have sent a download link to your email address. Check your spam folder too.',
+      'A download link is on its way to your email address. Check your spam folder too. If nothing arrives within 10 minutes, email bartek@devince.dev.',
     'apps.success.preparing':
       'Preparing your file — just a moment. The link is on its way by email too.',
     'apps.success.ready': 'Your file is ready.',
     'apps.success.cta': 'Download file',
-    'apps.success.alsoEmail': 'We sent the same link to your email address.',
+    'apps.success.alsoEmail':
+      'The same link is on its way to your email address. If you cannot see it, check your spam folder.',
 
     // Download page
     'apps.download.meta': 'Download',

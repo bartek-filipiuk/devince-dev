@@ -47,8 +47,10 @@ export type ClaimInput = {
   ip: string
   /** Brevo SOURCE attribute: where the claim came from ('leadmagnet' form, 'mcp'). */
   source: string
+  /** Language of the page the confirmation link opens. */
+  locale?: 'pl' | 'en'
 }
-export type ClaimResult = { status: 200 } | { status: 400 | 404 | 429 | 503; error: string }
+export type ClaimResult = { status: 200 } | { status: 400 | 404 | 429 | 502 | 503; error: string }
 
 export async function claimLeadMagnet(input: ClaimInput): Promise<ClaimResult> {
   const { surface, slug, newsletter, ip, source } = input
@@ -126,18 +128,20 @@ export async function claimLeadMagnet(input: ClaimInput): Promise<ClaimResult> {
     return { status: 503, error: 'lead magnets not configured' }
   }
 
-  const redirectionUrl = `${HOST[surface]()}/claim/confirmed?grant=${encodeURIComponent(token)}`
+  const redirectionUrl = `${HOST[surface]()}${input.locale === 'en' ? '/en' : ''}/claim/confirmed?grant=${encodeURIComponent(token)}`
 
-  // Best-effort DOI (never throws). The contact is added to `listId` + access is
+  // The contact is added to `listId` + access is
   // granted only when the user clicks Brevo's confirmation link → /claim/confirmed.
   const { brevoDoubleOptin } = await import('@/utilities/brevoContacts')
-  await brevoDoubleOptin({
+  const sent = await brevoDoubleOptin({
     email: normalizedEmail,
     listId,
     templateId: doiTemplateId,
     redirectionUrl,
     attributes: { SOURCE: source, PRODUCT: slug, SURFACE: surface },
   })
+  // Without the e-mail there is no access: never answer "check your inbox".
+  if (!sent) return { status: 502, error: 'confirmation email not sent' }
 
   return { status: 200 }
 }

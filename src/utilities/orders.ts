@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import type { Order } from '@/payload-types'
 import type { OrderSource } from './orderSource'
 
 type OrderInput = {
@@ -43,6 +44,10 @@ export async function recordOrder(payload: Payload, data: OrderInput): Promise<b
   }
 }
 
+/** All the money went back; a partial refund leaves the purchase in place. */
+export const isRefunded = (order: Pick<Order, 'refundedAt' | 'refundedAmount' | 'amountPaid'>) =>
+  !!order.refundedAt && (order.refundedAmount ?? 0) >= (order.amountPaid ?? 0)
+
 /**
  * Slugs this buyer has paid for in orders other than `exceptSessionId` and not got fully refunded
  * (an order bump is stored as "main+bump"). A refund of one purchase must not take away what another paid for.
@@ -68,7 +73,7 @@ export async function paidItems(
   })
   return new Set(
     docs
-      .filter((order) => !order.refundedAt || (order.refundedAmount ?? 0) < (order.amountPaid ?? 0))
+      .filter((order) => !isRefunded(order))
       .flatMap((order) => order.item?.split('+') ?? []),
   )
 }

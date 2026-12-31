@@ -18,13 +18,13 @@ describe('claimToken sign/verify (the free-access security boundary)', () => {
   it('round-trips a course claim', () => {
     const payload: ClaimPayload = { kind: 'course', itemId: '16', email: 'a@b.pl' }
     const token = signClaim(payload)
-    expect(verifyClaim(token)).toEqual(payload)
+    expect(verifyClaim(token)).toMatchObject(payload)
   })
 
   it('round-trips an app claim', () => {
     const payload: ClaimPayload = { kind: 'app', itemId: '7', email: 'buyer@example.com' }
     const token = signClaim(payload)
-    expect(verifyClaim(token)).toEqual(payload)
+    expect(verifyClaim(token)).toMatchObject(payload)
   })
 
   it('produces a "<b64url>.<hex>" shape with no padding/url-unsafe chars in the body', () => {

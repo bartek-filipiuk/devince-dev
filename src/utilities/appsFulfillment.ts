@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import { createDownloadToken } from './downloadToken'
 
 const GRANT_TTL_MS = 7 * 24 * 60 * 60 * 1000
-const GRANT_MAX_USES = 5
+const GRANT_MAX_USES = 20
 
 /**
  * `download-grants.product` is a relationship to `products`, whose ids are

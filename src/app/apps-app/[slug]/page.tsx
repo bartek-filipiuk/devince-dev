@@ -106,6 +106,7 @@ export default async function ProductPage({
                         processingLabel={t(locale, 'apps.product.processing')}
                         errorLabel={t(locale, 'apps.product.error')}
                         consentLabel={t(locale, 'apps.product.consent')}
+                        consentRequiredLabel={t(locale, 'courses.checkout.consentRequired')}
                         newsletterLabel={t(locale, 'apps.checkout.newsletter')}
                         disabled={files.length === 0}
                       />

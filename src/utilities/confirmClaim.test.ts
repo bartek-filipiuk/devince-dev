@@ -36,7 +36,9 @@ function makePayload(opts?: { duplicate?: boolean; product?: Record<string, unkn
     return { id: 1 }
   })
   const findByID = vi.fn(async () => opts?.product ?? { id: 7, title: 'Free Template', slug: 'free-template' })
-  return { create, findByID, _create: create, _findByID: findByID }
+  // The marker of an already used link is found; otherwise there is none.
+  const find = vi.fn(async () => ({ docs: opts?.duplicate ? [{ id: 1 }] : [] }))
+  return { create, find, findByID, _create: create, _findByID: findByID }
 }
 
 describe('confirmClaim', () => {

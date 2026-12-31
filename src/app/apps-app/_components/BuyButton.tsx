@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { UTM_PARAMS } from '@/utilities/orderSource'
 import { track } from '@/utilities/track'
 
 export function BuyButton({
@@ -9,6 +10,7 @@ export function BuyButton({
   processingLabel,
   errorLabel,
   consentLabel,
+  consentRequiredLabel,
   newsletterLabel,
   disabled,
 }: {
@@ -18,12 +20,13 @@ export function BuyButton({
   processingLabel: string
   errorLabel: string
   consentLabel: string
+  consentRequiredLabel: string
   newsletterLabel: string
   disabled?: boolean
 }) {
   const [busy, setBusy] = useState(false)
-  // Art. 38 pkt 13: a separate, unticked-by-default consent. The button stays
-  // disabled until the buyer actively ticks it. The server re-checks this — the
+  // Art. 38 pkt 13: a separate, unticked-by-default consent. A click without it says
+  // so: a dead button gives the buyer no idea why nothing happens. The server re-checks this — the
   // checkbox is the UX, /api/apps/checkout is the legal gate.
   const [consented, setConsented] = useState(false)
   // Newsletter opt-in: a SEPARATE, unticked checkbox, independent of the Art. 38
@@ -37,15 +40,18 @@ export function BuyButton({
     track('buy_click', { surface: 'apps', slug })
     if (!consented) {
       track('consent_blocked', { surface: 'apps', slug })
+      setError(consentRequiredLabel)
       return
     }
     setBusy(true)
     setError(null)
+    const query = new URLSearchParams(window.location.search)
+    const utm = Object.fromEntries(UTM_PARAMS.map((key) => [key, query.get(key) ?? undefined]))
     try {
       const res = await fetch('/api/apps/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, consent: true, locale, newsletter }),
+        body: JSON.stringify({ ...utm, slug, consent: true, locale, newsletter }),
       })
       const data = await res.json()
       if (!res.ok || !data.url) throw new Error(data.error ?? 'checkout failed')
@@ -66,7 +72,10 @@ export function BuyButton({
           checked={consented}
           onChange={(e) => {
             setConsented(e.target.checked)
-            if (e.target.checked) track('consent_checked', { surface: 'apps', slug })
+            if (e.target.checked) {
+              track('consent_checked', { surface: 'apps', slug })
+              setError(null)
+            }
           }}
           disabled={busy}
         />
@@ -84,7 +93,7 @@ export function BuyButton({
       <button
         className="btn btn--primary btn--lg"
         onClick={buy}
-        disabled={disabled || busy || !consented}
+        disabled={disabled || busy}
         aria-busy={busy}
       >
         {busy ? processingLabel : label}

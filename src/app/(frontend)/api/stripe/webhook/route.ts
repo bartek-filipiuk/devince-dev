@@ -643,7 +643,7 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
           }
         } catch (trackErr) {
           console.error(
-            `[stripe webhook] email-tracking update failed (token ${result.token}); continuing:`,
+            `[stripe webhook] email-tracking update failed (session ${session.id}); continuing:`,
             trackErr,
           )
         }
@@ -661,7 +661,7 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
     // price), and the session carries no programId/productId we could look up. So
     // we gate on `paid` ONLY (Fix 1): a paid session is sufficient to enroll.
     const ndqsCourseId = session.metadata?.ndqsCourseId
-    if (email && ndqsCourseId && !programIdRaw && !productIdRaw && session.payment_status === 'paid') {
+    if (email && ndqsCourseId && !programIdRaw && !productIdRaw && paymentOk && session.payment_status === 'paid') {
       const { enrollNdqsByEmail } = await import('@/utilities/ndqsEnroll')
       const r = await enrollNdqsByEmail({ email, courseId: ndqsCourseId })
       if (!r.ok) {

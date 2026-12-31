@@ -40,8 +40,9 @@ export async function POST(req: NextRequest) {
   let slug: unknown
   let email: unknown
   let newsletter: unknown
+  let locale: unknown
   try {
-    ;({ surface, slug, email, newsletter } = await req.json())
+    ;({ surface, slug, email, newsletter, locale } = await req.json())
   } catch {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 })
   }
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest) {
     newsletter: newsletter === true,
     ip: clientIp(req),
     source: 'leadmagnet',
+    locale: locale === 'en' ? 'en' : 'pl',
   })
   // Neutral success — no email enumeration.
   return result.status === 200

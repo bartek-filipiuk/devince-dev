@@ -29,7 +29,7 @@ export const DownloadGrants: CollectionConfig = {
     { name: 'amountPaid', type: 'number', admin: { description: 'Kwota zapłacona w groszach/centach (np. 14900 = 149,00).' } },
     { name: 'currency', type: 'text', admin: { description: 'Waluta płatności (np. pln, usd).' } },
     { name: 'expiresAt', type: 'date', required: true },
-    { name: 'maxUses', type: 'number', required: true, defaultValue: 5 },
+    { name: 'maxUses', type: 'number', required: true, defaultValue: 20 },
     { name: 'uses', type: 'number', required: true, defaultValue: 0 },
     // Email delivery tracking. `emailStatus`/`emailMessageId`/`emailSentAt` are set
     // by the Stripe webhook when it sends the download-link email (sent|failed),

@@ -22,10 +22,9 @@ export async function ClaimConfirmed({
   locale: Locale
 }) {
   const payload = await getPayload({ config: configPromise })
-  const result = await confirmClaim(payload, grant)
+  const result = await confirmClaim(payload, grant, locale)
 
-  const key =
-    result.status === 'granted' ? 'granted' : result.status === 'used' ? 'used' : 'invalid'
+  const key = result.status
 
   return (
     <section

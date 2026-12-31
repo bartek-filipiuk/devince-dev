@@ -14,6 +14,8 @@ import { useEffect, useState } from 'react'
  */
 type Props = {
   sessionId: string
+  /** "/download/" in the language of the page. */
+  downloadPath: string
   labels: {
     preparing: string
     ready: string
@@ -26,7 +28,7 @@ type Props = {
 const POLL_MS = 2000
 const GIVE_UP_MS = 40_000
 
-export function DownloadReady({ sessionId, labels }: Props) {
+export function DownloadReady({ sessionId, downloadPath, labels }: Props) {
   const [token, setToken] = useState<string | null>(null)
   const [gaveUp, setGaveUp] = useState(false)
 
@@ -78,7 +80,7 @@ export function DownloadReady({ sessionId, labels }: Props) {
         <p style={{ margin: '0 0 18px', fontSize: '15px', color: 'var(--text-mut)' }}>
           {labels.ready}
         </p>
-        <a className="btn btn--primary btn--lg" href={`/download/${encodeURIComponent(token)}`}>
+        <a className="btn btn--primary btn--lg" href={`${downloadPath}${encodeURIComponent(token)}`}>
           {labels.cta}
         </a>
         <p style={{ margin: '18px 0 0', fontSize: '14px', color: 'var(--text-mut)' }}>

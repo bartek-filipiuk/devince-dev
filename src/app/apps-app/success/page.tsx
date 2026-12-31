@@ -49,7 +49,7 @@ function DownloadBlock({ token, locale }: { token: string; locale: Parameters<ty
       <p style={{ margin: '0 0 18px', fontSize: '15px', color: 'var(--text-mut)' }}>
         {t(locale, 'apps.success.ready')}
       </p>
-      <a className="btn btn--primary btn--lg" href={`/download/${encodeURIComponent(token)}`}>
+      <a className="btn btn--primary btn--lg" href={getLocalizedPath(`/download/${encodeURIComponent(token)}`, locale)}>
         {t(locale, 'apps.success.cta')}
       </a>
       <p style={{ margin: '18px 0 0', fontSize: '14px', color: 'var(--text-mut)' }}>
@@ -83,6 +83,7 @@ export default async function SuccessPage({
       ) : sessionId ? (
         <DownloadReady
           sessionId={sessionId}
+          downloadPath={getLocalizedPath('/download/', locale)}
           labels={{
             preparing: t(locale, 'apps.success.preparing'),
             ready: t(locale, 'apps.success.ready'),

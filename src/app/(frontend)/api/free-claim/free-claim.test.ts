@@ -16,7 +16,7 @@ const find = vi.fn()
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => ({ find })) }))
 vi.mock('@payload-config', () => ({ default: Promise.resolve({}) }))
 
-const brevoDoubleOptin = vi.fn(async () => {})
+const brevoDoubleOptin = vi.fn(async (_args: unknown) => true)
 vi.mock('@/utilities/brevoContacts', () => ({ brevoDoubleOptin }))
 
 import { verifyClaim } from '@/utilities/claimToken'
@@ -127,6 +127,16 @@ describe('POST /api/free-claim', () => {
     expect(brevoDoubleOptin).not.toHaveBeenCalled()
   })
 
+  it('says so when the confirmation e-mail did not go out (502), and opens the English page for /en', async () => {
+    const { POST } = await import('./route')
+    mockItem(LEAD_PRODUCT)
+    brevoDoubleOptin.mockResolvedValueOnce(false)
+    const res = await POST(makeReq({ surface: 'apps', slug: 'free-template', email: 'fail@b.pl', locale: 'en' }))
+    expect(res.status).toBe(502)
+    const arg = brevoDoubleOptin.mock.calls[0][0] as { redirectionUrl: string }
+    expect(new URL(arg.redirectionUrl).pathname).toBe('/en/claim/confirmed')
+  })
+
   it('valid apps lead-magnet → 200 + DOI fired with a signed app token + leadmagnet attrs', async () => {
     const { POST } = await import('./route')
     mockItem(LEAD_PRODUCT)
@@ -154,7 +164,7 @@ describe('POST /api/free-claim', () => {
     expect(grant).toBeTruthy()
     // The token must verify and bind kind=app + the REAL item id (from the DB,
     // not the client) + the submitted email.
-    expect(verifyClaim(grant as string)).toEqual({ kind: 'app', itemId: '7', email: 'a@b.pl' })
+    expect(verifyClaim(grant as string)).toMatchObject({ kind: 'app', itemId: '7', email: 'a@b.pl' })
   })
 
   it('valid courses lead-magnet → DOI fired with a signed course token', async () => {
@@ -165,7 +175,7 @@ describe('POST /api/free-claim', () => {
     const arg = brevoDoubleOptin.mock.calls[0][0] as { redirectionUrl: string; attributes: Record<string, unknown> }
     expect(arg.attributes).toEqual({ SOURCE: 'leadmagnet', PRODUCT: 'free-course', SURFACE: 'courses' })
     const grant = new URL(arg.redirectionUrl).searchParams.get('grant')
-    expect(verifyClaim(grant as string)).toEqual({ kind: 'course', itemId: '16', email: 'c@d.pl' })
+    expect(verifyClaim(grant as string)).toMatchObject({ kind: 'course', itemId: '16', email: 'c@d.pl' })
   })
 
   /**

@@ -62,7 +62,7 @@ export function LeadMagnetForm({
       const res = await fetch('/api/free-claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ surface, slug, email: value, newsletter }),
+        body: JSON.stringify({ surface, slug, email: value, newsletter, locale: document.documentElement.lang }),
       })
       if (res.status === 503) {
         setError(unavailableLabel)

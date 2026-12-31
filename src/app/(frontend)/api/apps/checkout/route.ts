@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
   // either locale's price (regional pricing is intentionally soft); the price
   // is still ALWAYS a server-side DB value, never client-supplied.
   const emailLocale = locale === 'en' ? 'en' : 'pl'
+  const home = `${APPS_URL()}${emailLocale === 'en' ? '/en' : ''}`
 
   // Art. 38 pkt 13 ustawy o prawach konsumenta: a digital download is supplied
   // immediately, so the buyer must give express prior consent to begin delivery
@@ -187,8 +188,8 @@ export async function POST(req: NextRequest) {
       ...(newsletter === true ? { newsletter: 'true' } : {}),
       ...utmLabels(utm),
     },
-    success_url: `${APPS_URL()}/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${APPS_URL()}/${product.slug}`,
+    success_url: `${home}/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${home}/${product.slug}`,
   })
 
   // Observability: server-side checkout_start ping. Best-effort — notifyEvent

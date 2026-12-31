@@ -86,23 +86,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     return NextResponse.json({ error: 'not found' }, { status: 404 })
   }
 
-  // Increment uses BEFORE streaming. There is an inherent race: two concurrent
-  // requests with the same token could both pass the limit check and both
-  // increment — this is acceptable because maxUses is a soft throttle (not a
-  // payment boundary) and a double-serve on the last available use is low risk.
-  await payload.update({
-    collection: 'download-grants',
-    id: grant.id,
-    data: { uses: (grant.uses ?? 0) + 1 },
-    overrideAccess: true,
-  })
-
   let bytes: Buffer
   try {
     bytes = await fs.readFile(absPath)
   } catch {
     return NextResponse.json({ error: 'not found' }, { status: 404 })
   }
+
+  // Counted once the file is really there, and not for HEAD: link checkers and download
+  // managers ask that way before (Next answers HEAD with this handler). Two requests at once may
+  // count as one; the limit is a soft throttle, not a payment boundary.
+  if (req.method !== 'HEAD')
+    await payload.update({
+      collection: 'download-grants',
+      id: grant.id,
+      data: { uses: (grant.uses ?? 0) + 1 },
+      overrideAccess: true,
+    })
 
   const contentType =
     (typeof asset?.mimeType === 'string' && asset.mimeType) || 'application/octet-stream'

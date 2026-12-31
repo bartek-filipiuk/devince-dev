@@ -1,8 +1,9 @@
 import type { Payload } from 'payload'
-import { verifyClaim } from './claimToken'
+import { verifyClaim, type ClaimPayload } from './claimToken'
 import { createDownloadGrant } from './appsFulfillment'
 import { grantCourseAccess } from './courseFulfillment'
 import { sendCourseAccessEmail, sendDownloadLinkEmail } from './brevo'
+import { notifyEvent } from './notify'
 
 /**
  * confirmClaim — the GRANT step of the lead-magnet flow (free access).
@@ -19,9 +20,8 @@ import { sendCourseAccessEmail, sendDownloadLinkEmail } from './brevo'
  *     `token` column is UNIQUE-indexed. The FIRST confirm wins the create; any
  *     replay of the same token hits the unique constraint, we catch it, and
  *     return `{status:'used'}` WITHOUT granting again. The marker is written
- *     first so a crash mid-grant can never be replayed for a SECOND grant (at
- *     worst the email is missed and the user re-triggers, but the access already
- *     exists from the first attempt — verified by recovery, not re-grant).
+ *     first so two clicks at once cannot grant twice. A grant that fails takes
+ *     its marker back: the link must not be spent on nothing.
  *
  *  3. GRANT per kind, reusing the SAME durable code paths as paid fulfillment:
  *       - app    → createDownloadGrant (DownloadGrant) + sendDownloadLinkEmail
@@ -33,11 +33,14 @@ import { sendCourseAccessEmail, sendDownloadLinkEmail } from './brevo'
 export type ConfirmResult =
   | { status: 'invalid' }
   | { status: 'used' }
+  // A technical error: nothing was granted and the same link works again.
+  | { status: 'failed' }
   | { status: 'granted'; kind: 'app' | 'course' }
 
 export async function confirmClaim(
   payload: Payload,
   grant: string | undefined | null,
+  locale: 'pl' | 'en' = 'pl',
 ): Promise<ConfirmResult> {
   // 1) AUTHENTICITY — no valid token, no grant. verifyClaim never throws.
   if (typeof grant !== 'string' || !grant) return { status: 'invalid' }
@@ -45,6 +48,7 @@ export async function confirmClaim(
   if (!claim) return { status: 'invalid' }
 
   // 2) SINGLE-USE — try-create the marker FIRST. A unique-violation == replay.
+  const byToken = { token: { equals: grant } }
   try {
     await payload.create({
       collection: 'claim-grants',
@@ -57,15 +61,32 @@ export async function confirmClaim(
       } as never,
       overrideAccess: true,
     })
-  } catch {
-    // The only expected failure here is the unique-index violation on `token`
-    // (already claimed). We treat ANY create error as "do not grant again" — a
-    // transient DB error failing closed is strictly safer than risking a double
-    // grant, and the user can simply click the link again once the DB recovers.
-    return { status: 'used' }
+  } catch (err) {
+    // Never grant here. "Used" only when the marker is really there; any other error
+    // leaves the link good for another click.
+    const { docs } = await payload
+      .find({ collection: 'claim-grants', where: byToken, limit: 1, depth: 0, overrideAccess: true })
+      .catch(() => ({ docs: [] }))
+    if (docs.length) return { status: 'used' }
+    console.error('[confirmClaim] could not write the marker, nothing granted:', err)
+    return { status: 'failed' }
   }
 
-  // 3) GRANT (marker is now durable → exactly-once semantics for the grant).
+  // 3) GRANT. If it fails, the marker goes, so that the same link works again.
+  try {
+    return await grantClaim(payload, claim, locale)
+  } catch (err) {
+    console.error(`[confirmClaim] grant failed (${claim.kind} ${claim.itemId}), the link stays valid:`, err)
+    await payload
+      .delete({ collection: 'claim-grants', where: byToken, overrideAccess: true })
+      .catch((e) => console.error('[confirmClaim] could not release the link:', e))
+    await notifyEvent('fulfillment_failed', { item: `darmowy dostęp: ${claim.kind} ${claim.itemId}`, email: claim.email })
+    return { status: 'failed' }
+  }
+}
+
+/** Throws only when the access itself could not be given; its e-mail is best effort. */
+async function grantClaim(payload: Payload, claim: ClaimPayload, locale: 'pl' | 'en'): Promise<ConfirmResult> {
   if (claim.kind === 'app') {
     const productId = claim.itemId
     const token = await createDownloadGrant(payload, { productId, email: claim.email })
@@ -82,6 +103,7 @@ export async function confirmClaim(
         to: claim.email,
         link: `${base}/download/${token}`,
         productTitle: product?.title ?? 'Twój plik',
+        locale,
       })
     } catch (err) {
       console.error(

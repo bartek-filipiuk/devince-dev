@@ -38,7 +38,10 @@ function getSecret(): string {
  */
 export function signClaim(payload: ClaimPayload): string {
   const secret = getSecret()
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  // The nonce makes every link its own: without it a second claim of the same item gave the same
+  // token, already used, and the person could never get the material again.
+  const nonce = crypto.randomBytes(9).toString('base64url')
+  const body = Buffer.from(JSON.stringify({ ...payload, nonce })).toString('base64url')
   const sig = crypto.createHmac('sha256', secret).update(body).digest('hex')
   return `${body}.${sig}`
 }

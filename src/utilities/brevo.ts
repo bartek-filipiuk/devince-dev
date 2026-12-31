@@ -96,6 +96,9 @@ function buildConsentLine(locale: 'pl' | 'en', iso: string): string {
   return `<hr/><p style="font-size:13px;color:#555"><strong>Potwierdzenie zgody (art. 38 pkt 13 ustawy o prawach konsumenta):</strong> w dniu ${when} wyrazili Państwo wyraźną zgodę na natychmiastowe rozpoczęcie dostarczania treści cyfrowej i przyjęli do wiadomości, że z chwilą wykonania umowy (udostępnienia pliku) tracą Państwo prawo odstąpienia od umowy. Niniejsza wiadomość stanowi potwierdzenie tej zgody na trwałym nośniku.</p>`
 }
 
+// Only the button: the devince-apps CLI of installHint takes the address without a language.
+const englishPage = (link: string) => link.replace('/download/', '/en/download/')
+
 // Same text for every product: the package carries its own instructions, and Claude Code products
 // can be installed from the link with the public devince-apps CLI. Generic on purpose, so the
 // e-mail needs no per-product field.
@@ -135,7 +138,7 @@ export async function sendDownloadLinkEmail(args: {
     locale === 'en'
       ? {
           subject: `Your purchase: ${args.productTitle} — download link`,
-          body: `<p>Thank you for purchasing <strong>${esc(args.productTitle)}</strong>.</p><p><a href="${esc(args.link)}">Download files</a></p>${installHint('en', args.link)}<p>The link expires after 7 days and has a download limit. If it expires — just reply to this email.</p>`,
+          body: `<p>Thank you for purchasing <strong>${esc(args.productTitle)}</strong>.</p><p><a href="${esc(englishPage(args.link))}">Download files</a></p>${installHint('en', args.link)}<p>The link expires after 7 days and has a download limit. If it expires — just reply to this email.</p>`,
         }
       : {
           subject: `Twój zakup: ${args.productTitle} — link do pobrania`,

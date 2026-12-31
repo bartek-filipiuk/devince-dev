@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
   // Drives only the language of the confirmation email — not a trust boundary,
   // so a bad value harmlessly falls back to 'pl'.
   const emailLocale = locale === 'en' ? 'en' : 'pl'
+  const home = `${COURSES_URL()}${emailLocale === 'en' ? '/en' : ''}`
 
   // Art. 38 pkt 13 ustawy o prawach konsumenta: course access is supplied
   // immediately, so the buyer must give express prior consent to begin delivery
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
   const buyer = user && !user.roles?.includes('admin') ? user : null
   const owned = new Set((buyer?.purchases ?? []).map((p) => String(typeof p === 'object' && p ? p.id : p)))
   if (owned.has(String(program.id))) {
-    const url = `${COURSES_URL()}/${program.slug}`
+    const url = `${home}/${program.slug}`
     return isFormPost ? NextResponse.redirect(url, 303) : NextResponse.json({ url })
   }
 
@@ -221,8 +222,8 @@ export async function POST(req: NextRequest) {
         userAgent: req.headers.get('user-agent'),
       }),
     },
-    success_url: `${COURSES_URL()}/success`,
-    cancel_url: landing ? `${landing}/${back}#zamow` : `${COURSES_URL()}/${program.slug}`,
+    success_url: `${home}/success`,
+    cancel_url: landing ? `${landing}/${back}#zamow` : `${home}/${program.slug}`,
     // Lets a buyer enter a promotion code created in the Stripe dashboard
     // (e.g. a time-boxed code handed out on a free live lesson). Stripe applies
     // it to the line item above; the webhook still records the amount paid.

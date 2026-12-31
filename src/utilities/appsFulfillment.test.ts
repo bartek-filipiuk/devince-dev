@@ -26,7 +26,7 @@ describe('fulfillAppPurchase', () => {
     }
   })
 
-  it('creates a grant with a verifiable token, 7-day expiry, maxUses 5', async () => {
+  it('creates a grant with a verifiable token, 7-day expiry, maxUses 20', async () => {
     const payload = makePayload()
     const res = await fulfillAppPurchase(payload as never, {
       productId: 7,
@@ -39,7 +39,7 @@ describe('fulfillAppPurchase', () => {
     expect(data.product).toBe(7)
     expect(data.email).toBe('a@b.pl')
     expect(data.stripeSessionId).toBe('cs_123')
-    expect(data.maxUses).toBe(5)
+    expect(data.maxUses).toBe(20)
     expect(data.uses).toBe(0)
     expect(typeof data.token).toBe('string')
     expect(new Date(data.expiresAt).getTime()).toBeGreaterThan(Date.now())
