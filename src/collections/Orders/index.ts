@@ -20,6 +20,8 @@ export const Orders: CollectionConfig = {
       'currency',
       'refundedAt',
       'surface',
+      'utmSource',
+      'utmContent',
     ],
     description:
       'Wszystkie opłacone zamówienia (kwoty w groszach). Zapisuje je webhook Stripe; edytujesz tylko notatki.',
@@ -64,6 +66,11 @@ export const Orders: CollectionConfig = {
       type: 'number',
       admin: { readOnly: true, description: 'Suma zwrotów w groszach.' },
     },
+    // The source of the visit (orderSource.ts); empty when the link had none.
+    { name: 'utmSource', type: 'text', label: 'utm_source', admin: { readOnly: true } },
+    { name: 'utmMedium', type: 'text', label: 'utm_medium', admin: { readOnly: true } },
+    { name: 'utmCampaign', type: 'text', label: 'utm_campaign', admin: { readOnly: true } },
+    { name: 'utmContent', type: 'text', label: 'utm_content', admin: { readOnly: true } },
     { name: 'notes', type: 'textarea' },
   ],
 }

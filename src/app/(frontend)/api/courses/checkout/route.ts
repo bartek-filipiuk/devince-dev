@@ -7,6 +7,7 @@ import { notifyEvent } from '@/utilities/notify'
 import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { allowedBumpSlug, bumpPriceCents } from '@/utilities/orderBump'
 import { landingOrigin, metaCheckoutMetadata } from '@/utilities/metaCapi'
+import { utmLabels } from '@/utilities/orderSource'
 
 // Lazy-init: constructing Stripe at module scope throws if STRIPE_SECRET_KEY is
 // unset, which would crash Next.js's build-time "collect page data" step. Defer
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
   let locale: unknown
   let newsletter: unknown
   let bumpSlug: unknown
+  // The visit's UTM values, for the orders ledger only (see orderSource.ts).
+  let utm: Partial<Record<string, unknown>> = {}
   // Meta pixel consent + cookies, posted only by a landing's form (see metaCapi.ts).
   let meta: { consent: unknown; fbp: unknown; fbc: unknown } = { consent: undefined, fbp: undefined, fbc: undefined }
   // Two entry shapes, one legal gate:
@@ -50,8 +53,11 @@ export async function POST(req: NextRequest) {
       newsletter = form.get('newsletter') === 'on' ? true : undefined
       bumpSlug = form.get('bumpSlug')
       meta = { consent: form.get('metaConsent'), fbp: form.get('fbp'), fbc: form.get('fbc') }
+      utm = Object.fromEntries(form)
     } else {
-      ;({ slug, consent, locale, newsletter, bumpSlug } = await req.json())
+      const body = await req.json()
+      ;({ slug, consent, locale, newsletter, bumpSlug } = body)
+      utm = body
     }
   } catch {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 })
@@ -134,7 +140,10 @@ export async function POST(req: NextRequest) {
   const bumpCents = bump ? (bumpPriceCents(slug) as number) : 0
   const expectedCents = inlineMain ? (program.priceCents as number) + bumpCents : null
   // A buyer who came from a landing goes back to its order form, not to the platform page without the bump.
+  // The source goes back with them, so an order finished on the second try keeps it.
   const landing = landingOrigin(req.headers.get('origin'))
+  const source = utmLabels(utm)
+  const back = Object.keys(source).length ? `?${new URLSearchParams(source)}` : ''
 
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
@@ -184,6 +193,7 @@ export async function POST(req: NextRequest) {
         : {}),
       // The webhook grants this program too; its price is inside expectedCents.
       ...(bump ? { bumpProgramId: String(bump.id), bumpSlug: bump.slug } : {}),
+      ...source,
       // Empty unless the buyer consented to the pixel on a consent-bar landing.
       ...metaCheckoutMetadata({
         origin: req.headers.get('origin'),
@@ -192,7 +202,7 @@ export async function POST(req: NextRequest) {
       }),
     },
     success_url: `${COURSES_URL()}/success`,
-    cancel_url: landing ? `${landing}/#zamow` : `${COURSES_URL()}/${program.slug}`,
+    cancel_url: landing ? `${landing}/${back}#zamow` : `${COURSES_URL()}/${program.slug}`,
     // Lets a buyer enter a promotion code created in the Stripe dashboard
     // (e.g. a time-boxed code handed out on a free live lesson). Stripe applies
     // it to the line item above; the webhook still records the amount paid.

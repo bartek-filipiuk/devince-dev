@@ -8,6 +8,7 @@ import { sendCourseAccessEmail, sendDownloadLinkEmail, sendSellerSaleNotificatio
 import { fulfillAppPurchase } from '@/utilities/appsFulfillment'
 import { onboardingFor } from '@/utilities/purchaseOnboarding'
 import { markOrderRefunded, recordOrder } from '@/utilities/orders'
+import { orderSource } from '@/utilities/orderSource'
 import { notifyEvent } from '@/utilities/notify'
 import { sendMetaPurchase } from '@/utilities/metaCapi'
 
@@ -354,6 +355,7 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
         email,
         amountPaid: session.amount_total ?? undefined,
         currency: session.currency ?? undefined,
+        ...orderSource(session.metadata),
       })
       if (fresh) {
         // Observability: the grant above is durable — fire the sales-pulse ping.

@@ -926,6 +926,41 @@ describe('orders ledger', () => {
     expect(sendCourseAccessEmail).toHaveBeenCalledOnce()
   })
 
+  it('the order keeps the source of the visit; without one, or with a malformed one, it is saved all the same', async () => {
+    const { POST } = await import('./route')
+    const order = async (id: string, utm: Record<string, string>) => {
+      create.mockClear()
+      setFind({ user: { id: 5, email: BUYER, purchases: [] } })
+      setFindByID({ 'program:16': PROGRAM_16 })
+      stageEvent(
+        completedEvent(
+          {
+            id,
+            payment_status: 'paid',
+            amount_total: 4700,
+            currency: 'pln',
+            customer_details: { email: BUYER },
+            metadata: { programId: '16', ...utm },
+          },
+          `evt_${id}`,
+        ),
+      )
+      await POST(makeReq())
+      return create.mock.calls.map(([arg]) => arg).find((arg) => arg.collection === 'orders')?.data
+    }
+    expect(
+      await order('cs_utm', { utm_source: 'meta', utm_medium: 'cpc', utm_campaign: '2a_test1', utm_content: 'vid1_przed_po' }),
+    ).toMatchObject({ utmSource: 'meta', utmMedium: 'cpc', utmCampaign: '2a_test1', utmContent: 'vid1_przed_po' })
+    for (const [id, utm] of [
+      ['cs_none', {}],
+      ['cs_bad', { utm_source: 'ada@example.invalid', utm_content: '<b>x</b>' }],
+    ] as const) {
+      const row = await order(id, utm)
+      expect(row).toMatchObject({ stripeSessionId: id, amountPaid: 4700 })
+      expect(Object.keys(row).filter((key) => key.startsWith('utm'))).toEqual([])
+    }
+  })
+
   it('a session already in the ledger keeps the grant but sends no second emails', async () => {
     const { POST } = await import('./route')
     setFind({ user: { id: 5, email: BUYER, purchases: [] }, order: { id: 1, stripeSessionId: 'cs_dup' } })
@@ -937,10 +972,13 @@ describe('orders ledger', () => {
         amount_total: 4700,
         currency: 'pln',
         customer_details: { email: BUYER },
-        metadata: { programId: '16' },
+        metadata: { programId: '16', utm_source: 'other' },
       }, 'evt_second'),
     )
     await POST(makeReq())
+    // Neither a second order nor another source on the first one.
+    expect(create).not.toHaveBeenCalledWith(expect.objectContaining({ collection: 'orders' }))
+    expect(update).not.toHaveBeenCalledWith(expect.objectContaining({ collection: 'orders' }))
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ collection: 'users' }))
     expect(sendCourseAccessEmail).not.toHaveBeenCalled()
     expect(sendSellerSaleNotification).not.toHaveBeenCalled()

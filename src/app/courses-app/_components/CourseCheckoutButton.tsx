@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { UTM_PARAMS } from '@/utilities/orderSource'
 import { track } from '@/utilities/track'
 import type { ConsentLink } from '../_lib/consentKey'
 
@@ -48,11 +49,13 @@ export function CourseCheckoutButton({
     }
     setBusy(true)
     setNotice(null)
+    const query = new URLSearchParams(window.location.search)
+    const utm = Object.fromEntries(UTM_PARAMS.map((key) => [key, query.get(key) ?? undefined]))
     try {
       const res = await fetch('/api/courses/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, consent: true, locale, newsletter }),
+        body: JSON.stringify({ ...utm, slug, consent: true, locale, newsletter }),
       })
       const data = await res.json()
       if (!res.ok || !data.url) throw new Error(data.error ?? 'checkout failed')

@@ -27,6 +27,7 @@ import * as migration_20261018_072454_channel_videos from './20261018_072454_cha
 import * as migration_20261106_105728_payload_3_93_upgrade from './20261106_105728_payload_3_93_upgrade';
 import * as migration_20261111_215858_orders_ledger from './20261111_215858_orders_ledger';
 import * as migration_20261206_123346_program_sales_closed from './20261206_123346_program_sales_closed';
+import * as migration_20261231_164356_order_source from './20261231_164356_order_source';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261206_123346_program_sales_closed.up,
     down: migration_20261206_123346_program_sales_closed.down,
-    name: '20261206_123346_program_sales_closed'
+    name: '20261206_123346_program_sales_closed',
+  },
+  {
+    up: migration_20261231_164356_order_source.up,
+    down: migration_20261231_164356_order_source.down,
+    name: '20261231_164356_order_source'
   },
 ];

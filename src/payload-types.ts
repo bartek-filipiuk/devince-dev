@@ -1681,6 +1681,10 @@ export interface Order {
    * Suma zwrotów w groszach.
    */
   refundedAmount?: number | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -3083,6 +3087,10 @@ export interface OrdersSelect<T extends boolean = true> {
   currency?: T;
   refundedAt?: T;
   refundedAmount?: T;
+  utmSource?: T;
+  utmMedium?: T;
+  utmCampaign?: T;
+  utmContent?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;

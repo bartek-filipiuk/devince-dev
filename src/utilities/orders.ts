@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import type { OrderSource } from './orderSource'
 
 type OrderInput = {
   stripeSessionId: string
@@ -8,7 +9,7 @@ type OrderInput = {
   email: string
   amountPaid?: number
   currency?: string
-}
+} & OrderSource
 
 const find = (payload: Payload, stripeSessionId: string) =>
   payload.find({

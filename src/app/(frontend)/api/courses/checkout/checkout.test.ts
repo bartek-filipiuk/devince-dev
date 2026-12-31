@@ -123,6 +123,34 @@ describe('POST /api/courses/checkout', () => {
     expect(arg.metadata.withdrawalConsentAt).toBeUndefined()
   })
 
+  it('stamps the UTM of the visit, from the form and from JSON; a bad value is dropped and never blocks the sale', async () => {
+    const { POST } = await import('./route')
+    mockProgram(PAID_PROGRAM)
+    const utm = { utm_source: 'meta', utm_medium: 'cpc', utm_campaign: '2a_test1', utm_content: 'vid1_przed_po' }
+    const form = (fields: Record<string, string>) =>
+      new NextRequest('http://localhost/api/courses/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ slug: 'kurs', consent: 'on', ...fields }),
+      })
+    expect((await POST(form(utm))).status).toBe(303)
+    expect((await POST(makeReq({ slug: 'kurs', consent: true, ...utm }))).status).toBe(200)
+    for (const [arg] of sessionsCreate.mock.calls) expect(arg.metadata).toMatchObject(utm)
+
+    sessionsCreate.mockClear()
+    const bad = [
+      {},
+      { utm_source: '', utm_medium: ' ' },
+      { utm_source: 'x'.repeat(5000), utm_content: 'ada@example.invalid' },
+      { utm_source: 'a\nb', utm_campaign: '<script>' },
+    ]
+    for (const fields of bad) expect((await POST(form(fields as Record<string, string>))).status).toBe(303)
+    expect((await POST(makeReq({ slug: 'kurs', consent: true, utm_source: { a: 1 }, utm_medium: 7 }))).status).toBe(200)
+    for (const [arg] of sessionsCreate.mock.calls) {
+      expect(Object.keys(arg.metadata).filter((key) => key.startsWith('utm'))).toEqual([])
+    }
+  })
+
   it('form POST (external landing) redirects 303 to Stripe and honors the consent gate', async () => {
     const { POST } = await import('./route')
     mockProgram({ ...PAID_PROGRAM, checkoutConsentMode: 'terms-only' })
@@ -251,6 +279,11 @@ describe('POST /api/courses/checkout — order bump', () => {
     expect(arg.allow_promotion_codes).toBe(false)
     expect(arg.branding_settings).toEqual({ display_name: 'Devince' })
     expect(arg.custom_text.submit.message).toContain('60 dni')
+
+    // Back from Stripe with the source of the visit, only as far as it is usable.
+    sessionsCreate.mockClear()
+    await POST(landingForm(`${BASE}&utm_source=meta&utm_content=a%26b%23c`))
+    expect(sessionsCreate.mock.calls[0][0].cancel_url).toBe('https://strony.devince.dev/?utm_source=meta#zamow')
   })
 
   it('any other origin keeps the platform back link and promo codes (a forged Origin cannot redirect elsewhere)', async () => {
