@@ -30,7 +30,7 @@ export default async function CohortsAdminPage({
   const selected = cohorts.find((c) => String(c.id) === cohortParam) ?? cohorts[0]
   if (!selected)
     return (
-      <main className="shell" style={{ maxWidth: 720, padding: 'clamp(24px, 5vw, 48px) 0' }}>
+      <main className="shell" style={{ maxWidth: 720, paddingBlock: 'clamp(24px, 5vw, 48px)' }}>
         <h1 className="section-title">Dziś w kohorcie</h1>
         <p style={{ marginTop: 12, opacity: 0.7 }}>Brak kohort — utwórz pierwszą w panelu Payload.</p>
       </main>
@@ -75,7 +75,7 @@ export default async function CohortsAdminPage({
   const doneCount = [...byUser.values()].filter(Boolean).length
 
   return (
-    <main className="shell" style={{ maxWidth: 720, padding: 'clamp(24px, 5vw, 48px) 0' }}>
+    <main className="shell" style={{ maxWidth: 720, paddingBlock: 'clamp(24px, 5vw, 48px)' }}>
       <h1 className="section-title">Dziś w kohorcie</h1>
 
       <nav style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }}>

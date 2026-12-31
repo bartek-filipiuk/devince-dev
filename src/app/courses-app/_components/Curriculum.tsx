@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Lesson, Program } from '@/payload-types'
 import { t, tCount, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
-import { progressFor } from '@/utilities/courseProgress'
+import { lessonsOutsidePhases, progressFor } from '@/utilities/courseProgress'
 
 type Phase = NonNullable<Program['phases']>[number]
 
@@ -24,6 +24,7 @@ export function Curriculum({
   phases,
   lessons,
   locale,
+  enrolled,
   byPhase,
   totalTimeMax,
 }: {
@@ -31,12 +32,51 @@ export function Curriculum({
   phases: Phase[]
   lessons: Lesson[]
   locale: Locale
+  enrolled: boolean
   byPhase?: Map<string, { done: number; total: number }>
   totalTimeMax?: number
 }) {
   // No syllabus yet (e.g. a cohort course sold before content lands) → skip the
   // whole section instead of rendering a „0 faz · 0 etapów" heading.
   if (phases.length === 0 && lessons.length === 0) return null
+
+  const renderLesson = (lesson: Lesson) => (
+    <Link
+      className="srow"
+      // A lesson of somebody else's course only leads to a login: show how to get the course.
+      href={enrolled ? getLocalizedPath(`/${slug}/learn/${lesson.slug}`, locale) : '#hero'}
+      key={lesson.id}
+    >
+      <span className="srow__nr">{String(lesson.nr ?? 0).padStart(2, '0')}</span>
+      <span className="srow__main">
+        <span className="srow__name">
+          {lesson.title}
+          {lesson.hardGate ? (
+            <span className="lk">
+              <span className="icon" data-i="lock" aria-hidden="true" />
+            </span>
+          ) : null}
+        </span>
+        <span className="srow__badges">
+          {lesson.hardGate ? (
+            <span className="badge gate">{t(locale, 'courses.badge.gate')}</span>
+          ) : null}
+          {lesson.hybrid ? (
+            <span className="badge hybrid">{t(locale, 'courses.badge.hybrid')}</span>
+          ) : null}
+          {lesson.kind === 'decision' ? (
+            <span className="badge decision">{t(locale, 'courses.badge.decision')}</span>
+          ) : null}
+        </span>
+        {lessonTime(lesson, t(locale, timeUnitKey(lesson))) ? (
+          <span className="srow__time">{lessonTime(lesson, t(locale, timeUnitKey(lesson)))}</span>
+        ) : null}
+        {lesson.why ? <span className="srow__teaser">{lesson.why}</span> : null}
+      </span>
+      <span className="srow__go icon" data-i="arrow" aria-hidden="true" />
+    </Link>
+  )
+  const outside = lessonsOutsidePhases(lessons, phases)
 
   return (
     <section className="block" id="curriculum-sec">
@@ -102,44 +142,22 @@ export function Curriculum({
                 })() : null}
               </div>
 
-              {rows.map((lesson) => (
-                <Link
-                  className="srow"
-                  href={getLocalizedPath(`/${slug}/learn/${lesson.slug}`, locale)}
-                  key={lesson.id}
-                >
-                  <span className="srow__nr">{String(lesson.nr ?? 0).padStart(2, '0')}</span>
-                  <span className="srow__main">
-                    <span className="srow__name">
-                      {lesson.title}
-                      {lesson.hardGate ? (
-                        <span className="lk">
-                          <span className="icon" data-i="lock" aria-hidden="true" />
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="srow__badges">
-                      {lesson.hardGate ? (
-                        <span className="badge gate">{t(locale, 'courses.badge.gate')}</span>
-                      ) : null}
-                      {lesson.hybrid ? (
-                        <span className="badge hybrid">{t(locale, 'courses.badge.hybrid')}</span>
-                      ) : null}
-                      {lesson.kind === 'decision' ? (
-                        <span className="badge decision">{t(locale, 'courses.badge.decision')}</span>
-                      ) : null}
-                    </span>
-                    {lessonTime(lesson, t(locale, timeUnitKey(lesson))) ? (
-                      <span className="srow__time">{lessonTime(lesson, t(locale, timeUnitKey(lesson)))}</span>
-                    ) : null}
-                    {lesson.why ? <span className="srow__teaser">{lesson.why}</span> : null}
-                  </span>
-                  <span className="srow__go icon" data-i="arrow" aria-hidden="true" />
-                </Link>
-              ))}
+              {rows.map(renderLesson)}
             </div>
           )
         })}
+        {outside.length ? (
+          <div className="phase-block">
+            {phases.length ? (
+              <div className="phase-block__head">
+                <div className="pm">
+                  <h3>{t(locale, 'courses.syllabus.otherLessons')}</h3>
+                </div>
+              </div>
+            ) : null}
+            {outside.map(renderLesson)}
+          </div>
+        ) : null}
       </div>
     </section>
   )

@@ -34,12 +34,14 @@ export default async function CoursesSetPasswordPage() {
           <SetPasswordForm
             defaultNext={getLocalizedPath('/account', locale)}
             forgotHref={getLocalizedPath('/forgot-password', locale)}
+            loginHref={getLocalizedPath('/login', locale)}
             labels={{
               password: t(locale, 'courses.auth.password'),
               confirm: t(locale, 'courses.auth.confirmPassword'),
               submit: t(locale, 'courses.auth.startCourse'),
               submitting: t(locale, 'courses.auth.activating'),
               forgot: t(locale, 'courses.auth.forgot'),
+              login: t(locale, 'courses.auth.submit'),
               passwordMismatch: t(locale, 'courses.auth.passwordMismatch'),
               invalidToken: t(locale, 'courses.auth.invalidToken'),
               missingToken: t(locale, 'courses.auth.missingToken'),

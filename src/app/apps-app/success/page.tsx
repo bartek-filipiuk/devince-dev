@@ -70,7 +70,7 @@ export default async function SuccessPage({
   const token = sessionId ? await findToken(sessionId) : null
 
   return (
-    <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0', textAlign: 'center' }}>
+    <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)', textAlign: 'center' }}>
       <span className="eyebrow">
         <i>{t(locale, 'apps.success.eyebrow')}</i>
       </span>

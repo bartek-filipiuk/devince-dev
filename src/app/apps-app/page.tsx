@@ -49,7 +49,7 @@ export default async function AppsStorefront({
   })
 
   return (
-    <section className="shell" style={{ padding: '64px 0' }}>
+    <section className="shell" style={{ paddingBlock: '64px' }}>
       <header className="store-head">
         <div className="store-head__text">
           <span className="eyebrow">

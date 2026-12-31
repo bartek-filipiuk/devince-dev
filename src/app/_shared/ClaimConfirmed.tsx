@@ -31,7 +31,7 @@ export async function ClaimConfirmed({
     <section
       className="shell claim-confirm"
       data-status={result.status}
-      style={{ padding: 'clamp(64px, 10vw, 120px) 0', textAlign: 'center' }}
+      style={{ paddingBlock: 'clamp(64px, 10vw, 120px)', textAlign: 'center' }}
     >
       <span className="eyebrow">
         <i>{t(locale, `claim.${key}.eyebrow` as never)}</i>

@@ -8,36 +8,31 @@ import { isProgramPurchasable } from '@/utilities/programPurchasable'
 import { checkoutBuyKey, checkoutConsentKey, checkoutConsentLinks } from '../_lib/consentKey'
 
 /**
- * Closing `.cta-band` (handoff) driving the learner into the course: course
- * CTA label → first lesson's learn URL. The decorative „+" corners come from
+ * Closing `.cta-band` (handoff) for a visitor who does not have the course yet;
+ * an owner has the list of lessons right above it. The decorative „+" corners come from
  * the `.cta-band::before/::after` CSS.
  */
 export function CtaBand({
   program,
   firstLessonSlug,
-  enrolled,
   locale,
 }: {
   program: Program
   firstLessonSlug: string | null
-  enrolled: boolean
   locale: Locale
 }) {
   const href = getLocalizedPath(
     firstLessonSlug ? `/${program.slug}/learn/${firstLessonSlug}` : `/${program.slug}`,
     locale,
   )
-  // Lead magnet (free-for-email): not enrolled → email capture form (takes
+  // Lead magnet (free-for-email): email capture form (takes
   // precedence over the paid path).
-  const leadMagnet = program.accessMode === 'lead-magnet' && !enrolled
-  // Paid + not enrolled + purchasable → show the consent checkout CTA.
-  const paidLocked =
-    !leadMagnet &&
-    !enrolled &&
-    isProgramPurchasable(program)
+  const leadMagnet = program.accessMode === 'lead-magnet'
+  // Paid + purchasable → show the consent checkout CTA.
+  const paidLocked = !leadMagnet && isProgramPurchasable(program)
   // Closed edition, visitor did not buy it: say so instead of the fallback
   // "start" link, which would only lead a non-buyer into the paywall.
-  const salesClosed = !leadMagnet && !enrolled && program.pricing === 'paid' && !!program.salesClosed
+  const salesClosed = !leadMagnet && program.pricing === 'paid' && !!program.salesClosed
 
   return (
     <div className="cta-band">
@@ -63,11 +58,7 @@ export function CtaBand({
         ) : (
           <Link className="btn btn--primary btn--lg" href={href}>
             <span className="icon" data-i="play" aria-hidden="true" />
-            <span>
-              {enrolled
-                ? t(locale, 'courses.syllabus.continue')
-                : program.ctaLabel || t(locale, 'courses.syllabus.cta')}
-            </span>
+            <span>{program.ctaLabel || t(locale, 'courses.syllabus.cta')}</span>
           </Link>
         )}
       </div>

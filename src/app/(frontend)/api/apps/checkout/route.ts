@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
     }
     const tier = productTiers[idx]
     // Defensive: tier data comes from DB, but guard anyway.
-    if (typeof tier.priceCents !== 'number' || tier.priceCents < 0) {
+    if (typeof tier.priceCents !== 'number' || tier.priceCents <= 0) {
       return NextResponse.json({ error: 'tier price invalid' }, { status: 500 })
     }
     lineItemPriceCents = tier.priceCents

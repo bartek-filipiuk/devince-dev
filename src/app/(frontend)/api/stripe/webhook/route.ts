@@ -64,6 +64,18 @@ function stampedExpected(session: Stripe.Checkout.Session): { cents: number; cur
     : null
 }
 
+/**
+ * A delivery that comes late (Stripe retries for days after our error) shows the session as it was when it
+ * was paid. The owner may have refunded it since, and its refund event found nothing to take back.
+ */
+async function isRefundedByNow(event: Stripe.Event, session: Stripe.Checkout.Session): Promise<boolean> {
+  const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
+  const late = Date.now() / 1000 - event.created > 60
+  if (!late || !paymentIntent) return false
+  const { latest_charge } = await getStripe().paymentIntents.retrieve(paymentIntent, { expand: ['latest_charge'] })
+  return typeof latest_charge === 'object' && latest_charge?.refunded === true
+}
+
 async function verifyAmount(
   session: Stripe.Checkout.Session,
   item: { priceCents?: unknown; currency?: unknown; stripePriceId?: unknown } | null,
@@ -119,6 +131,9 @@ async function verifyAmount(
     // price, so we cannot prove the buyer paid it. Refuse + alert.
     return await refuse('no priceCents and no resolvable stripePriceId — cannot verify')
   }
+
+  // Nothing is sold for 0: a price of 0 is a mistake in the panel, and any payment would pass it.
+  if (expected <= 0) return await refuse('the price is not above 0', expected, expectedCurrency)
 
   const paid = session.amount_total
   // Promotion-code discount applied by Stripe (0 when no code was used). Only a
@@ -216,8 +231,16 @@ async function processEvent(event: Stripe.Event): Promise<NextResponse> {
     // `no_payment_required` = a promotion code took off the whole price. It is let
     // through to verifyAmount, which counts only Stripe's own discount, so a
     // session that is free for any other reason is still refused, with an alert.
-    const paymentOk = session.payment_status === 'paid' || session.payment_status === 'no_payment_required'
-    if (!paymentOk) {
+    const settled = session.payment_status === 'paid' || session.payment_status === 'no_payment_required'
+    const refundedMeanwhile = settled && (await isRefundedByNow(event, session))
+    if (refundedMeanwhile)
+      await notifyEvent('needs_attention', {
+        item: 'zamówienie zwrócone, zanim nadano dostęp: dostępu nie nadaję',
+        orderId: session.id,
+        email,
+      })
+    const paymentOk = settled && !refundedMeanwhile
+    if (!settled) {
       console.warn(
         JSON.stringify({
           event: 'fulfillment_skipped_unpaid',

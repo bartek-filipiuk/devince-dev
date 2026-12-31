@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
@@ -9,6 +10,7 @@ import type { Locale } from '@/i18n'
 import { courseMeta } from '@/utilities/courseMeta'
 import { getCompletedLessonIds, phaseProgress, firstIncompleteLesson } from '@/utilities/courseProgress'
 import { getLocale } from '@/utilities/getLocale.server'
+import { getLocalizedPath } from '@/utilities/getLocale'
 import { t } from '@/i18n'
 import { SyllabusHero } from '../_components/SyllabusHero'
 import { Outcomes } from '../_components/Outcomes'
@@ -19,8 +21,8 @@ import { RenderCourseLanding } from '@/blocks/course/RenderCourseLanding'
 
 export const dynamic = 'force-dynamic'
 
-/** Loads a published course program + its lessons by slug. */
-async function getCourse(slug: string, locale: Locale) {
+/** Loads a published course program + its lessons by slug, once for the metadata and the page. */
+const getCourse = cache(async (slug: string, locale: Locale) => {
   const payload = await getPayload({ config: configPromise })
 
   const res = await payload.find({
@@ -60,7 +62,7 @@ async function getCourse(slug: string, locale: Locale) {
   })
 
   return { program, lessons: lessonsRes.docs as Lesson[] }
-}
+})
 
 export async function generateMetadata({
   params,
@@ -116,10 +118,12 @@ export default async function SyllabusPage({
   // Progress — only for enrolled viewers; keeps the syllabus public for all.
   let byPhase: Map<string, { done: number; total: number }> | undefined
   let resumeSlug: string | null = firstLessonSlug
+  let started = false
   let allDone = false
   if (enrolled && user) {
     const completed = await getCompletedLessonIds(payload, user.id, program.id)
     byPhase = phaseProgress(lessons, completed)
+    started = completed.size > 0
     const fi = firstIncompleteLesson(lessons, completed)
     resumeSlug = fi?.slug ?? null
     allDone = lessons.length > 0 && !fi
@@ -136,7 +140,13 @@ export default async function SyllabusPage({
         enrolled={enrolled}
         locale={locale}
         resumeSlug={resumeSlug}
+        started={started}
         allDone={allDone}
+        loginHref={
+          user
+            ? undefined
+            : `${getLocalizedPath('/login', locale)}?next=${encodeURIComponent(getLocalizedPath(`/${program.slug}`, locale))}`
+        }
       />
 
       {program.landing?.length ? (
@@ -149,7 +159,7 @@ export default async function SyllabusPage({
         <Outcomes outcomes={program.outcomes ?? []} locale={locale} />
 
         <Curriculum slug={program.slug} phases={phases} lessons={lessons} locale={locale}
-          byPhase={byPhase} totalTimeMax={meta.timeMax} />
+          enrolled={enrolled} byPhase={byPhase} totalTimeMax={meta.timeMax} />
 
         <section className="block">
           <InfoCards
@@ -157,12 +167,7 @@ export default async function SyllabusPage({
             requirements={program.requirements ?? []}
             locale={locale}
           />
-          <CtaBand
-            program={program}
-            firstLessonSlug={firstLessonSlug}
-            enrolled={enrolled}
-            locale={locale}
-          />
+          {enrolled ? null : <CtaBand program={program} firstLessonSlug={firstLessonSlug} locale={locale} />}
         </section>
       </div>
     </>

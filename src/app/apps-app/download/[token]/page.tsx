@@ -37,7 +37,7 @@ export default async function DownloadPage({
   /* ── INVALID ── */
   if (resolved.status === 'invalid') {
     return (
-      <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0' }}>
+      <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)' }}>
         <div
           style={{
             maxWidth: '520px',
@@ -72,7 +72,7 @@ export default async function DownloadPage({
   /* ── EXPIRED ── */
   if (resolved.status === 'expired') {
     return (
-      <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0' }}>
+      <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)' }}>
         <div
           style={{
             maxWidth: '520px',
@@ -107,7 +107,7 @@ export default async function DownloadPage({
   /* ── LIMIT ── */
   if (resolved.status === 'limit') {
     return (
-      <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0' }}>
+      <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)' }}>
         <div
           style={{
             maxWidth: '520px',
@@ -167,7 +167,7 @@ export default async function DownloadPage({
   const remaining = grant.maxUses - grant.uses
 
   return (
-    <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0' }}>
+    <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)' }}>
       <div style={{ maxWidth: '600px' }}>
         <span className="eyebrow">
           <i>{t(locale, 'apps.download.eyebrow')}</i>

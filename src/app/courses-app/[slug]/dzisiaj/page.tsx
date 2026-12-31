@@ -49,7 +49,7 @@ export default async function DzisiajPage({ params }: { params: Promise<{ slug: 
 
   if (state === 'before')
     return (
-      <section className="shell" style={{ maxWidth: 640, padding: 'clamp(64px, 10vw, 120px) 0', textAlign: 'center' }}>
+      <section className="shell" style={{ maxWidth: 640, paddingBlock: 'clamp(64px, 10vw, 120px)', textAlign: 'center' }}>
         <h1 className="section-title">Startujemy {String(cohort.startDate).slice(0, 10)}</h1>
         <p style={{ marginTop: 12, opacity: 0.7 }}>
           Twoja kohorta jeszcze nie wystartowała. Lekcja 1 odblokuje się w dniu startu o {cfg?.unlockHour ?? 6}:00.
@@ -59,7 +59,7 @@ export default async function DzisiajPage({ params }: { params: Promise<{ slug: 
 
   if (state === 'after')
     return (
-      <section className="shell" style={{ maxWidth: 640, padding: 'clamp(64px, 10vw, 120px) 0', textAlign: 'center' }}>
+      <section className="shell" style={{ maxWidth: 640, paddingBlock: 'clamp(64px, 10vw, 120px)', textAlign: 'center' }}>
         <h1 className="section-title">Program zakończony 🎉</h1>
         <p style={{ marginTop: 12, opacity: 0.7 }}>Zobacz swoje wyniki i utrzymaj rytm.</p>
         <Link href={getLocalizedPath(`/${slug}/postepy`, locale)} className="btn btn--primary btn--lg" style={{ marginTop: 32 }}>
@@ -73,7 +73,7 @@ export default async function DzisiajPage({ params }: { params: Promise<{ slug: 
   const showYesterday = yesterdayCheckin === null && programDay - 1 >= 1
 
   return (
-    <main className="shell" style={{ maxWidth: 640, padding: 'clamp(24px, 5vw, 48px) 0' }}>
+    <main className="shell" style={{ maxWidth: 640, paddingBlock: 'clamp(24px, 5vw, 48px)' }}>
       <header>
         <p style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.06em', opacity: 0.6 }}>
           Dzień {programDay} z {clock.programLength}

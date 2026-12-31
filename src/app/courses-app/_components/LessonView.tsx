@@ -184,11 +184,13 @@ export function LessonView({ slug, program, lesson, allLessons, completedIds, he
             lessonId={lesson.id}
             initialDone={completedIds.has(lesson.id)}
             nextHref={nextHref}
+            loginHref={`${getLocalizedPath('/login', locale)}?next=${encodeURIComponent(getLocalizedPath(`/${slug}/learn/${lesson.slug}`, locale))}`}
             labels={{
               complete: t(locale, 'courses.lesson.markComplete'),
               completeLast: t(locale, 'courses.lesson.markCompleteLast'),
               completed: t(locale, 'courses.lesson.completed'),
               undo: t(locale, 'courses.lesson.undo'),
+              error: t(locale, 'courses.lesson.saveError'),
             }}
           />
         </div>

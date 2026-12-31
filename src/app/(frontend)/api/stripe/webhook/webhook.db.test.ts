@@ -14,12 +14,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const constructEvent = vi.fn()
 const sessionsList = vi.fn()
+const retrieveIntent = vi.fn()
 const notifyEvent = vi.fn(async (_kind: string, _payload: { item?: string; orderId?: string }) => {})
 vi.mock('@/utilities/notify', () => ({ notifyEvent }))
 vi.mock('stripe', () => ({
   default: class {
     webhooks = { constructEvent }
     checkout = { sessions: { list: sessionsList } }
+    paymentIntents = { retrieve: retrieveIntent }
   },
 }))
 const sendCourseAccessEmail = vi.fn(async (_mail: { to: string; token: string; isNew: boolean }) => {})
@@ -64,8 +66,8 @@ describe.skipIf(!DB)('a paid course, real database', () => {
 
   beforeEach(() => vi.clearAllMocks())
 
-  async function send(type: string, object: Record<string, unknown>, id = `evt_${randomUUID()}`) {
-    constructEvent.mockReturnValueOnce({ id, type, data: { object } })
+  async function send(type: string, object: Record<string, unknown>, id = `evt_${randomUUID()}`, ageSeconds = 0) {
+    constructEvent.mockReturnValueOnce({ id, type, created: Date.now() / 1000 - ageSeconds, data: { object } })
     const { POST } = await import('./route')
     return (await POST(new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}' }))).status
   }
@@ -175,6 +177,20 @@ describe.skipIf(!DB)('a paid course, real database', () => {
     expect((await accounts(email))[0].purchases).toEqual([programId])
     expect(await refund(checkout(email, first.sessionId))).toBe(200)
     expect((await accounts(email))[0].purchases ?? []).toEqual([])
+  })
+
+  it('a delivery repeated after the refund gives nothing; repeated without a refund it still gives the course', async () => {
+    const [refunded, late] = [`refunded-${randomUUID()}@example.com`, `late-${randomUUID()}@example.com`]
+    const again = (email: string, charge: object) => {
+      retrieveIntent.mockResolvedValueOnce({ latest_charge: charge })
+      const session = checkout(email, undefined, { payment_intent: 'pi_1' })
+      return send('checkout.session.completed', session, undefined, 3600)
+    }
+    expect(await again(refunded, { refunded: true })).toBe(200)
+    expect(await accounts(refunded)).toHaveLength(0)
+    expect(attention()).toHaveLength(1)
+    expect(await again(late, { refunded: false })).toBe(200)
+    expect((await accounts(late)).map((user) => user.purchases)).toEqual([[programId]])
   })
 
   it('a refund that cannot take the access back is reported, or retried', async () => {

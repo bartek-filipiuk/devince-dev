@@ -9,38 +9,37 @@ type Labels = {
   submitting: string
   sent: string
   backToLogin: string
+  tooMany: string
+  genericError: string
 }
 
 export function ForgotPasswordForm({
   loginHref,
+  locale,
   labels,
 }: {
   loginHref: string
+  locale: string
   labels: Labels
 }) {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
 
-    // NOTE: Payload triggers its reset-password flow here, but an email is only
-    // actually delivered if an email adapter is configured (deferred). Regardless
-    // of the result we show a neutral message to avoid user enumeration.
-    try {
-      await fetch('/api/users/forgot-password', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email }),
-      })
-    } catch {
-      // Intentionally swallow errors — neutral response either way.
-    }
-
-    setSubmitted(true)
+    setError(null)
+    // The answer is the same whether the account exists or not (/api/password-reset).
+    const res = await fetch('/api/password-reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, locale }),
+    }).catch(() => null)
+    if (res?.ok) setSubmitted(true)
+    else setError(res?.status === 429 ? labels.tooMany : labels.genericError)
     setLoading(false)
   }
 
@@ -88,6 +87,12 @@ export function ForgotPasswordForm({
           onChange={(e) => setEmail(e.target.value)}
         />
       </div>
+
+      {error && (
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <button className="btn btn--primary btn--lg auth-submit" type="submit" disabled={loading}>
         {loading ? labels.submitting : labels.submit}

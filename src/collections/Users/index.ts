@@ -6,11 +6,10 @@ import type { CollectionBeforeOperationHook } from 'payload'
 import { ACCESS_LINK_DAYS } from '../../utilities/purchaseOnboarding'
 
 /**
- * No email adapter: a public POST /api/users/forgot-password would only REPLACE
- * the buyer's valid set-password token with one nobody receives (anyone knowing
- * the email could lock a buyer out). Only server code that delivers the token
- * itself (disableEmail: true: purchase webhook, claims) may mint one.
- * Remove when a Brevo email adapter + reset email exist.
+ * Payload has no email adapter: its public POST /api/users/forgot-password would only
+ * REPLACE the buyer's valid set-password token with one nobody receives (anyone knowing
+ * the email could lock a buyer out). Only server code that delivers the token itself
+ * (disableEmail: true: purchase webhook, claims, /api/password-reset) may mint one.
  */
 export const blockUndeliverableReset: CollectionBeforeOperationHook = ({ args, operation }) => {
   if (operation === 'forgotPassword' && (args as { disableEmail?: boolean }).disableEmail !== true)
@@ -39,9 +38,15 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
   },
-  // The only reset tokens buyers get arrive in the purchase/claim email (no email
-  // adapter). Payload's 1 h default locked out anyone who opened it later.
-  auth: { forgotPassword: { expiration: ACCESS_LINK_DAYS * 24 * 60 * 60 * 1000 } },
+  auth: {
+    // The same token opens the account from the purchase/claim email. Payload's 1 h
+    // default locked out anyone who opened it later.
+    forgotPassword: { expiration: ACCESS_LINK_DAYS * 24 * 60 * 60 * 1000 },
+    // Payload's 2 h logged a learner out in the middle of a lesson. Signing out and a
+    // password reset still end the session on the server.
+    tokenExpiration: 30 * 24 * 60 * 60,
+    cookies: { secure: process.env.NODE_ENV === 'production' },
+  },
   hooks: { beforeOperation: [blockUndeliverableReset] },
   fields: [
     { name: 'name', type: 'text' },

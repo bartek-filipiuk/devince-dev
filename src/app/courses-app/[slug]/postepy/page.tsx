@@ -55,7 +55,7 @@ export default async function PostepyPage({ params }: { params: Promise<{ slug: 
     .filter((t) => t.data.length >= 2)
 
   return (
-    <main className="shell" style={{ maxWidth: 720, padding: 'clamp(24px, 5vw, 48px) 0' }}>
+    <main className="shell" style={{ maxWidth: 720, paddingBlock: 'clamp(24px, 5vw, 48px)' }}>
       <h1 className="section-title">Postępy</h1>
 
       <section style={{ marginTop: 32 }}>

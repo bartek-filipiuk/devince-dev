@@ -6,27 +6,22 @@ import React, { useState } from 'react'
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
 
-    // NOTE: Payload triggers its reset-password flow here, but an email is only
-    // actually delivered if an email adapter is configured (deferred). Regardless
-    // of the result we show a neutral message to avoid user enumeration.
-    try {
-      await fetch('/api/users/forgot-password', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email }),
-      })
-    } catch {
-      // Intentionally swallow errors — neutral response either way.
-    }
-
-    setSubmitted(true)
+    setError(null)
+    // The answer is the same whether the account exists or not (/api/password-reset).
+    const res = await fetch('/api/password-reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }).catch(() => null)
+    if (res?.ok) setSubmitted(true)
+    else setError(res?.status === 429 ? 'Za dużo prób. Spróbuj ponownie za 15 minut.' : 'Coś poszło nie tak. Spróbuj ponownie.')
     setLoading(false)
   }
 
@@ -38,7 +33,7 @@ export default function ForgotPasswordPage() {
         {submitted ? (
           <div className="auth-form">
             <p className="auth-success" role="status">
-              Jeśli konto istnieje, wyślemy link do zresetowania hasła.
+              Jeśli na ten adres jest konto, za chwilę dostaniesz link do ustawienia hasła. Nic nie przyszło? Zajrzyj do spamu albo napisz na bartek@devince.dev.
             </p>
             <p className="auth-links">
               <Link href="/login">Wróć do logowania</Link>
@@ -60,6 +55,12 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? 'Wysyłanie...' : 'Wyślij link'}

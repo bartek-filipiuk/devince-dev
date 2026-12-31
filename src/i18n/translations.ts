@@ -359,6 +359,9 @@ const translations = {
     'courses.syllabus.buyCourse': 'Kupuję kurs',
     'courses.syllabus.salesClosed': 'Zapisy na tę edycję są zamknięte. Termin kolejnej ogłoszę na devince.dev.',
     'courses.syllabus.continue': 'Kontynuuj',
+    'courses.syllabus.lessonsSoon': 'Masz dostęp do tego kursu. Lekcje pojawią się na tej stronie.',
+    'courses.syllabus.haveCourse': 'Masz już ten kurs?',
+    'courses.syllabus.otherLessons': 'Pozostałe lekcje',
 
     // Checkout (consent gate)
     'courses.checkout.consent':
@@ -412,6 +415,7 @@ const translations = {
     'courses.lesson.markCompleteLast': 'Oznacz jako ukończone',
     'courses.lesson.completed': 'Ukończono',
     'courses.lesson.undo': 'Odznacz',
+    'courses.lesson.saveError': 'Nie zapisano. Sprawdź połączenie i kliknij jeszcze raz.',
     'courses.lesson.readMin': 'min czytania',
     'courses.lesson.download': 'Pobierz plik',
     'courses.lesson.videoMin': 'min wideo',
@@ -447,7 +451,7 @@ const translations = {
     'courses.auth.startCourse': 'Rozpocznij kurs',
     'courses.auth.activating': 'Aktywowanie…',
     'courses.auth.passwordMismatch': 'Hasła nie są identyczne.',
-    'courses.auth.invalidToken': 'Link wygasł albo został już użyty. Napisz na bartek@devince.dev, wyślę nowy.',
+    'courses.auth.invalidToken': 'Link wygasł albo został już użyty. Jeśli masz już hasło, zaloguj się. Jeśli nie, wyślij sobie nowy link.',
     'courses.auth.missingToken': 'Nieprawidłowy lub brakujący link aktywacyjny.',
     'courses.auth.sendNewLink': 'Wyślij nowy link',
     'courses.auth.genericError': 'Coś poszło nie tak. Spróbuj ponownie.',
@@ -455,7 +459,8 @@ const translations = {
     'courses.auth.forgotPasswordTitle': 'Resetuj hasło',
     'courses.auth.sendLink': 'Wyślij link',
     'courses.auth.sending': 'Wysyłanie…',
-    'courses.auth.resetSent': 'Nowy link do hasła wysyłam ręcznie: napisz na bartek@devince.dev z adresu użytego przy zakupie.',
+    'courses.auth.resetSent': 'Jeśli na ten adres jest konto, za chwilę dostaniesz link do ustawienia hasła. Nic nie przyszło? Zajrzyj do spamu albo napisz na bartek@devince.dev z adresu użytego przy zakupie.',
+    'courses.auth.tooMany': 'Za dużo prób. Spróbuj ponownie za 15 minut.',
     'courses.auth.backToLogin': 'Wróć do logowania',
 
     // Not found
@@ -837,6 +842,9 @@ const translations = {
     'courses.syllabus.buyCourse': 'Buy the course',
     'courses.syllabus.salesClosed': 'Enrolment for this edition is closed. The next one will be announced on devince.dev.',
     'courses.syllabus.continue': 'Continue',
+    'courses.syllabus.lessonsSoon': 'You have access to this course. The lessons will appear on this page.',
+    'courses.syllabus.haveCourse': 'Already have this course?',
+    'courses.syllabus.otherLessons': 'Other lessons',
 
     // Checkout (consent gate)
     'courses.checkout.consent':
@@ -890,6 +898,7 @@ const translations = {
     'courses.lesson.markCompleteLast': 'Mark as complete',
     'courses.lesson.completed': 'Completed',
     'courses.lesson.undo': 'Mark as not done',
+    'courses.lesson.saveError': 'Not saved. Check your connection and click again.',
     'courses.lesson.readMin': 'min read',
     'courses.lesson.download': 'Download file',
     'courses.lesson.videoMin': 'min video',
@@ -925,7 +934,7 @@ const translations = {
     'courses.auth.startCourse': 'Start the course',
     'courses.auth.activating': 'Activating…',
     'courses.auth.passwordMismatch': 'Passwords do not match.',
-    'courses.auth.invalidToken': 'This link has expired or was already used. Email bartek@devince.dev for a new one.',
+    'courses.auth.invalidToken': 'This link has expired or was already used. If you have a password, sign in. If not, send yourself a new link.',
     'courses.auth.missingToken': 'Invalid or missing activation link.',
     'courses.auth.sendNewLink': 'Send a new link',
     'courses.auth.genericError': 'Something went wrong. Please try again.',
@@ -933,7 +942,8 @@ const translations = {
     'courses.auth.forgotPasswordTitle': 'Reset your password',
     'courses.auth.sendLink': 'Send link',
     'courses.auth.sending': 'Sending…',
-    'courses.auth.resetSent': 'New password links are sent by hand: email bartek@devince.dev from the address you bought with.',
+    'courses.auth.resetSent': 'If there is an account for this address, a link to set your password is on its way. Nothing arrived? Check your spam folder, or email bartek@devince.dev from the address you bought with.',
+    'courses.auth.tooMany': 'Too many attempts. Try again in 15 minutes.',
     'courses.auth.backToLogin': 'Back to sign in',
 
     // Not found

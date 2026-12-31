@@ -112,7 +112,7 @@ export default async function CoursesStorefront({
   const pageItems = items.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
   return (
-    <section className="shell" style={{ padding: '64px 0' }}>
+    <section className="shell" style={{ paddingBlock: '64px' }}>
       <header className="store-head">
         <span className="eyebrow">
           <i>{t(locale, 'courses.store.eyebrow')}</i>

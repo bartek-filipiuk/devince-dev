@@ -19,7 +19,7 @@ export default async function CoursesSuccessPage() {
   const locale = await getLocale()
 
   return (
-    <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0', textAlign: 'center' }}>
+    <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)', textAlign: 'center' }}>
       <span className="eyebrow">
         <i>{t(locale, 'courses.success.eyebrow')}</i>
       </span>

@@ -36,6 +36,14 @@ export function phaseProgress<T extends { id: number; phaseId?: string | null }>
   return m
 }
 
+/** Lessons that belong to none of the course's phases: listed after them, never hidden. */
+export function lessonsOutsidePhases<T extends { phaseId?: string | null }>(
+  lessons: T[],
+  phases: { letter?: string | null }[],
+): T[] {
+  return lessons.filter((l) => !phases.some((p) => p.letter === l.phaseId))
+}
+
 export function progressFor(
   total: number,
   done: number,

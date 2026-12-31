@@ -7,8 +7,7 @@ import { ForgotPasswordForm } from './ForgotPasswordForm'
 
 /**
  * Course-themed forgot-password for courses.devince.dev. Behaviour mirrors the
- * main-site `(frontend)/forgot-password` page (Payload native flow via
- * POST /api/users/forgot-password with `{ email }`, then a neutral
+ * main-site `(frontend)/forgot-password` page (POST /api/password-reset, then a neutral
  * confirmation message to avoid user enumeration), restyled with the course
  * design system (`.shell`, surfaces, `.eyebrow`/`.section-title`, `.auth-*`).
  *
@@ -33,12 +32,15 @@ export default async function CoursesForgotPasswordPage() {
         <Suspense fallback={null}>
           <ForgotPasswordForm
             loginHref={getLocalizedPath('/login', locale)}
+            locale={locale}
             labels={{
               email: t(locale, 'courses.auth.email'),
               submit: t(locale, 'courses.auth.sendLink'),
               submitting: t(locale, 'courses.auth.sending'),
               sent: t(locale, 'courses.auth.resetSent'),
               backToLogin: t(locale, 'courses.auth.backToLogin'),
+              tooMany: t(locale, 'courses.auth.tooMany'),
+              genericError: t(locale, 'courses.auth.genericError'),
             }}
           />
         </Suspense>

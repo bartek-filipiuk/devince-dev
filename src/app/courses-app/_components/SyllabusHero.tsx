@@ -33,7 +33,9 @@ export function SyllabusHero({
   enrolled,
   locale,
   resumeSlug,
+  started,
   allDone,
+  loginHref,
 }: {
   program: Program
   meta: Meta
@@ -44,7 +46,11 @@ export function SyllabusHero({
   enrolled: boolean
   locale: Locale
   resumeSlug?: string | null
+  /** At least one lesson is done. */
+  started?: boolean
   allDone?: boolean
+  /** Only for a visitor who is not logged in: an owner must not take the price for theirs. */
+  loginHref?: string
 }) {
   const headline = program.heroHeadline || program.title
   const startHref = getLocalizedPath(
@@ -92,7 +98,8 @@ export function SyllabusHero({
             ) : null}
 
             <div className="cta">
-              {!leadMagnet &&
+              {!enrolled &&
+              !leadMagnet &&
               program.pricing === 'paid' &&
               !program.salesClosed &&
               typeof program.priceCents === 'number' ? (
@@ -116,6 +123,8 @@ export function SyllabusHero({
                   consentRequiredLabel={t(locale, 'courses.checkout.consentRequired')}
                   newsletterLabel={t(locale, 'courses.checkout.newsletter')}
                 />
+              ) : enrolled && !firstLessonSlug ? (
+                <p className="cta__closed">{t(locale, 'courses.syllabus.lessonsSoon')}</p>
               ) : (
                 <Link
                   className="btn btn--primary btn--lg"
@@ -130,12 +139,18 @@ export function SyllabusHero({
                     {enrolled
                       ? allDone
                         ? t(locale, 'courses.syllabus.allDone')
-                        : t(locale, 'courses.syllabus.resume')
+                        : t(locale, started ? 'courses.syllabus.resume' : 'courses.auth.notStarted')
                       : program.ctaLabel || t(locale, 'courses.syllabus.cta')}
                   </span>
                 </Link>
               )}
             </div>
+            {loginHref ? (
+              <p className="hero__login">
+                {t(locale, 'courses.syllabus.haveCourse')}{' '}
+                <Link href={loginHref}>{t(locale, 'courses.auth.submit')}</Link>
+              </p>
+            ) : null}
           </div>
 
           {phases.length ? (

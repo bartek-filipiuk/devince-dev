@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Lesson, Program } from '@/payload-types'
 import { t, type Locale } from '@/i18n'
 import { getLocalizedPath } from '@/utilities/getLocale'
-import { phaseProgress, progressFor } from '@/utilities/courseProgress'
+import { lessonsOutsidePhases, phaseProgress, progressFor } from '@/utilities/courseProgress'
 import { SidebarAutoOpen } from './SidebarAutoOpen'
 
 type Phase = NonNullable<Program['phases']>[number]
@@ -20,6 +20,48 @@ export function LessonSidebar({ slug, program, lesson, sorted, completedIds, loc
   const phases: Phase[] = program.phases ?? []
   const byPhase = phaseProgress(sorted, completedIds)
   const overall = progressFor(sorted.length, completedIds.size)
+
+  const renderItem = (l: Lesson) => {
+    const current = l.id === lesson.id
+    const isDone = completedIds.has(l.id)
+    const locked =
+      maxUnlockedNr != null && typeof l.nr === 'number' && l.nr > maxUnlockedNr
+    if (locked) {
+      return (
+        <span
+          key={l.id}
+          className="navitem locked"
+          aria-disabled="true"
+          title={t(locale, 'courses.lesson.locked')}
+        >
+          <span className="st">
+            <span className="icon" data-i="lock" aria-hidden="true" />
+          </span>
+          <span className="lbl">{l.title}</span>
+          <span className="nr">{pad(l.nr)}</span>
+        </span>
+      )
+    }
+    return (
+      <Link
+        key={l.id}
+        className={`navitem${l.hardGate ? ' gate' : ''}${isDone ? ' done' : ''}`}
+        href={getLocalizedPath(`/${slug}/learn/${l.slug}`, locale)}
+        aria-current={current ? 'true' : undefined}
+      >
+        <span className="st">
+          {isDone ? (
+            <span className="icon" data-i="check" aria-hidden="true" />
+          ) : l.hardGate ? (
+            <span className="icon" data-i="lock" aria-hidden="true" />
+          ) : null}
+        </span>
+        <span className="lbl">{l.title}</span>
+        <span className="nr">{pad(l.nr)}</span>
+      </Link>
+    )
+  }
+  const outside = lessonsOutsidePhases(sorted, phases)
 
   return (
     <aside className="side">
@@ -52,49 +94,11 @@ export function LessonSidebar({ slug, program, lesson, sorted, completedIds, loc
                   <span className="nm">{p.name}</span>
                   <span className="ct">{pp.done}/{pp.total}</span>
                 </div>
-                {rows.map((l) => {
-                  const current = l.id === lesson.id
-                  const isDone = completedIds.has(l.id)
-                  const locked =
-                    maxUnlockedNr != null && typeof l.nr === 'number' && l.nr > maxUnlockedNr
-                  if (locked) {
-                    return (
-                      <span
-                        key={l.id}
-                        className="navitem locked"
-                        aria-disabled="true"
-                        title={t(locale, 'courses.lesson.locked')}
-                      >
-                        <span className="st">
-                          <span className="icon" data-i="lock" aria-hidden="true" />
-                        </span>
-                        <span className="lbl">{l.title}</span>
-                        <span className="nr">{pad(l.nr)}</span>
-                      </span>
-                    )
-                  }
-                  return (
-                    <Link
-                      key={l.id}
-                      className={`navitem${l.hardGate ? ' gate' : ''}${isDone ? ' done' : ''}`}
-                      href={getLocalizedPath(`/${slug}/learn/${l.slug}`, locale)}
-                      aria-current={current ? 'true' : undefined}
-                    >
-                      <span className="st">
-                        {isDone ? (
-                          <span className="icon" data-i="check" aria-hidden="true" />
-                        ) : l.hardGate ? (
-                          <span className="icon" data-i="lock" aria-hidden="true" />
-                        ) : null}
-                      </span>
-                      <span className="lbl">{l.title}</span>
-                      <span className="nr">{pad(l.nr)}</span>
-                    </Link>
-                  )
-                })}
+                {rows.map(renderItem)}
               </div>
             )
           })}
+          {outside.length ? <div className="navphase">{outside.map(renderItem)}</div> : null}
         </nav>
       </details>
     </aside>

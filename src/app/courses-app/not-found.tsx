@@ -12,7 +12,7 @@ export default async function NotFound() {
   const locale = await getLocale()
 
   return (
-    <section className="shell" style={{ padding: 'clamp(64px, 10vw, 120px) 0' }}>
+    <section className="shell" style={{ paddingBlock: 'clamp(64px, 10vw, 120px)' }}>
       <div
         style={{
           maxWidth: '520px',

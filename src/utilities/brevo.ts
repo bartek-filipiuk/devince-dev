@@ -1,9 +1,7 @@
 // Brevo (Sendinblue) transactional email helper.
 //
-// NOTE: This covers purchase-driven transactional emails (e.g. course access).
-// User-initiated password reset emails (Payload's /api/users/forgot-password)
-// will need either a Payload email adapter (Brevo SMTP) or a custom endpoint —
-// that is a B3/follow-up concern and is intentionally NOT handled here.
+// Purchase e-mails (course access, download links) and the password reset of
+// /api/password-reset. Payload itself has no email adapter.
 
 import { ACCESS_LINK_DAYS, onboardingFor } from './purchaseOnboarding'
 
@@ -247,6 +245,36 @@ export async function sendSellerSaleNotification(args: {
     // Best-effort: an owner-notification failure must never break fulfillment.
     console.error('[brevo] seller sale notification failed (fulfillment unaffected):', err)
   }
+}
+
+/** The set-password link asked for on /forgot-password. */
+export async function sendPasswordResetEmail(args: { to: string; token: string; locale: 'pl' | 'en' }) {
+  const base = process.env.NEXT_PUBLIC_COURSES_URL ?? 'https://courses.devince.dev'
+  const link = `${base}${args.locale === 'en' ? '/en' : ''}/set-password?token=${args.token}`
+  const text =
+    args.locale === 'en'
+      ? {
+          subject: 'Your link to set a new password',
+          lead: 'Somebody, most likely you, asked for a new password for your Devince account.',
+          button: 'Set a new password',
+          note: `The link works once, for ${ACCESS_LINK_DAYS} days. Only the newest one is valid. If it was not you, ignore this message: your password stays as it is.`,
+        }
+      : {
+          subject: 'Link do ustawienia nowego hasła',
+          lead: 'Ktoś, najpewniej Ty, poprosił o nowe hasło do konta w Devince.',
+          button: 'Ustaw nowe hasło',
+          note: `Link działa raz, przez ${ACCESS_LINK_DAYS} dni. Ważny jest tylko najnowszy. Jeśli to nie Ty, zignoruj tę wiadomość: hasło zostaje bez zmian.`,
+        }
+  return sendTransactionalEmail({
+    to: args.to,
+    subject: text.subject,
+    htmlContent:
+      `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#16191d;max-width:560px">` +
+      `<p>${text.lead}</p>` +
+      `<p style="margin:24px 0"><a href="${esc(link)}" style="background:#d6262c;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:6px;display:inline-block">${text.button}</a></p>` +
+      `<p style="font-size:13px;color:#555">${text.note}<br/><a href="${esc(link)}">${esc(link)}</a></p>` +
+      `<p style="margin-top:24px">Bartek</p></div>`,
+  })
 }
 
 export async function sendCourseAccessEmail(args: {

@@ -36,8 +36,8 @@ export default async function CoursesAccountPage() {
 
   const purchasedIds = (user.purchases ?? []).map((p: any) => (typeof p === 'object' ? p.id : p))
 
-  // Also include any course the user has progress on (started/completed) — this
-  // is what makes the page useful for admins (who own no purchases).
+  // Also include any course an ADMIN has progress on: they open courses without
+  // buying them. A customer's progress in a refunded course would lead to a closed door.
   const progRes = await payload.find({
     collection: 'lesson-progress',
     where: { user: { equals: user.id } },
@@ -45,7 +45,7 @@ export default async function CoursesAccountPage() {
     overrideAccess: true,
     depth: 0,
   })
-  const progressProgramIds = progRes.docs
+  const progressProgramIds = (user.roles?.includes('admin') ? progRes.docs : [])
     .map((r: any) => (typeof r.program === 'object' && r.program ? r.program.id : r.program))
     .filter((x: unknown): x is number => typeof x === 'number')
 
@@ -55,6 +55,7 @@ export default async function CoursesAccountPage() {
         await payload.find({
           collection: 'program',
           where: { id: { in: unionIds } },
+          limit: unionIds.length,
           overrideAccess: true,
           depth: 0,
           locale,
@@ -111,10 +112,13 @@ export default async function CoursesAccountPage() {
         <div className="auth-course-grid">
           {programs.map((p: any) => {
             const isCohort = p.deliveryMode === 'cohort'
+            const progress = progressByProgram.get(p.id)
+            // Straight to the next lesson; a finished course, or one without lessons yet, opens its page.
+            const next = progress && progress.done < progress.total ? progress.resumeSlug : null
             return (
             <Link
               key={p.id}
-              href={getLocalizedPath(isCohort ? `/${p.slug}/dzisiaj` : `/${p.slug}`, locale)}
+              href={getLocalizedPath(isCohort ? `/${p.slug}/dzisiaj` : next ? `/${p.slug}/learn/${next}` : `/${p.slug}`, locale)}
               className="course-card auth-course-card"
             >
               <span className="eyebrow">
@@ -122,8 +126,8 @@ export default async function CoursesAccountPage() {
               </span>
               <h2 className="course-card__title">{p.title}</h2>
               {(() => {
-                const pr = progressByProgram.get(p.id)
-                if (!pr) return null
+                const pr = progress
+                if (!pr?.total) return null
                 return (
                   <div className="progressbar auth-progress" aria-label={t(locale, 'courses.progress.label')}>
                     <div className="progressbar__track"><div className="progressbar__fill" style={{ width: `${pr.pct}%` }} /></div>
@@ -132,7 +136,9 @@ export default async function CoursesAccountPage() {
                 )
               })()}
               <span className="auth-course-cta">
-                {isCohort ? 'Dzisiaj' : t(locale, 'courses.auth.openSyllabus')}
+                {isCohort
+                  ? 'Dzisiaj'
+                  : t(locale, !next ? 'courses.auth.openSyllabus' : progress?.done ? 'courses.auth.resume' : 'courses.auth.notStarted')}
                 <i className="icon" data-i="arrow" aria-hidden="true" />
               </span>
             </Link>

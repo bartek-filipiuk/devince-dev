@@ -11,6 +11,7 @@ type Labels = {
   submit: string
   submitting: string
   forgot: string
+  login: string
   passwordMismatch: string
   invalidToken: string
   missingToken: string
@@ -21,10 +22,12 @@ type Labels = {
 export function SetPasswordForm({
   defaultNext,
   forgotHref,
+  loginHref,
   labels,
 }: {
   defaultNext: string
   forgotHref: string
+  loginHref: string
   labels: Labels
 }) {
   const router = useRouter()
@@ -35,6 +38,7 @@ export function SetPasswordForm({
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [expired, setExpired] = useState(false)
   const [loading, setLoading] = useState(false)
 
   if (!token) {
@@ -70,7 +74,9 @@ export function SetPasswordForm({
       })
 
       if (!res.ok) {
-        setError(labels.invalidToken)
+        // 403: used or expired. Anything else (a password Payload refuses) may still work.
+        setExpired(res.status === 403)
+        setError(res.status === 403 ? labels.invalidToken : labels.genericError)
         setLoading(false)
         return
       }
@@ -125,7 +131,8 @@ export function SetPasswordForm({
       </button>
 
       <p className="auth-links">
-        <Link href={forgotHref}>{labels.forgot}</Link>
+        <Link href={forgotHref}>{expired ? labels.sendNewLink : labels.forgot}</Link>{' '}
+        <Link href={loginHref}>{labels.login}</Link>
       </p>
     </form>
   )

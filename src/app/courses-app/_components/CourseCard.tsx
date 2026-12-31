@@ -81,11 +81,12 @@ export function CourseCard({
             {meta.stages} {tCount(locale, 'courses.count.stages', meta.stages)}
           </span>
         ) : null}
-        {/* A lead-magnet course is free — never show the paid badge/price. */}
-        {program.accessMode !== 'lead-magnet' ? (
+        {/* No price for a free (lead-magnet) course, nor for somebody who has it. */}
+        {!enrolled && program.accessMode !== 'lead-magnet' ? (
           <span className="course-card__paid">{t(locale, 'courses.store.paid')}</span>
         ) : null}
-        {program.accessMode !== 'lead-magnet' &&
+        {!enrolled &&
+        program.accessMode !== 'lead-magnet' &&
         program.pricing === 'paid' &&
         !program.salesClosed &&
         typeof program.priceCents === 'number' ? (
@@ -106,9 +107,14 @@ export function CourseCard({
           </Link>
         ) : (
           <Link className="btn" href={syllabusHref}>
-            {enrolled
-              ? t(locale, 'courses.syllabus.continue')
-              : t(locale, 'courses.store.details')}
+            {t(
+              locale,
+              !enrolled
+                ? 'courses.store.details'
+                : status === 'in-progress'
+                  ? 'courses.syllabus.resume'
+                  : 'courses.auth.openSyllabus',
+            )}
           </Link>
         )}
       </div>

@@ -50,8 +50,15 @@ export async function POST(req: NextRequest) {
         data: { user: user.id, lesson: lessonId, program: programId, completedAt: new Date().toISOString() },
         overrideAccess: true,
       })
-    } catch {
+    } catch (err) {
       // Unique (user,lesson) race on a concurrent double-complete → already done.
+      // Any other error must not be reported to the learner as saved.
+      const { totalDocs } = await payload.count({
+        collection: 'lesson-progress',
+        where: { and: [{ user: { equals: user.id } }, { lesson: { equals: lessonId } }] },
+        overrideAccess: true,
+      })
+      if (!totalDocs) throw err
     }
   } else if (!completed && row) {
     try {
