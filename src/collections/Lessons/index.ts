@@ -11,6 +11,8 @@ export const Lessons: CollectionConfig = {
     create: adminOnly,
     delete: adminOnly,
     read: enrolledOrAdmin,
+    // Payload's default lets ANY logged-in user read versions, whatever `read` says.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   admin: {

@@ -3,7 +3,7 @@ import { slugField } from 'payload'
 import { slugifyField } from '../../fields/slugifyPl'
 
 import { adminOnly } from '../../access/adminOnly'
-import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
+import { adminOrPublished } from '../../access/adminOrPublished'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { countProductBuyers, notifyProductBuyers } from '../../utilities/notifyBuyers'
 
@@ -27,7 +27,9 @@ import {
 export const Products: CollectionConfig = {
   slug: 'products',
   access: {
-    read: authenticatedOrPublished,
+    read: adminOrPublished,
+    // Payload's default lets ANY logged-in user read versions, whatever `read` says.
+    readVersions: adminOnly,
     create: adminOnly,
     update: adminOnly,
     delete: adminOnly,

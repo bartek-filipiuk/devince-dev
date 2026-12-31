@@ -89,7 +89,7 @@ export async function resolveDocId(
   // overrideAccess + draft: the external API is gated by EXTERNAL_API_TOKEN
   // (a trusted admin caller), and the create/PATCH writes already use
   // overrideAccess: true. Without it this lookup runs under the
-  // `authenticatedOrPublished` read access with no session, so a DRAFT doc is
+  // `adminOrPublished` read access with no session, so a DRAFT doc is
   // invisible (404) — you could create a draft program but then never attach
   // lessons to it, publish it, or update it. draft: true resolves the latest
   // (incl. draft) version.

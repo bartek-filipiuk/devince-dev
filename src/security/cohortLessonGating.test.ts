@@ -26,6 +26,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const published = (or: unknown[]) => ({ and: [{ _status: { equals: 'published' } }, { or }] })
+
 describe('enrolledOrAdmin — tryb kohortowy', () => {
   it('brak usera → false; admin → true', async () => {
     expect(await enrolledOrAdmin(req(null, fakePayload({})))).toBe(false)
@@ -35,7 +37,7 @@ describe('enrolledOrAdmin — tryb kohortowy', () => {
   it('kurs self-paced: zwykły constraint program-in-purchases', async () => {
     const user = { id: 1, roles: ['customer'], purchases: [3] }
     const where = await enrolledOrAdmin(req(user, fakePayload({ programs: [SELF_PACED] })))
-    expect(where).toEqual({ or: [{ program: { in: [3] } }] })
+    expect(where).toEqual(published([{ program: { in: [3] } }]))
   })
 
   it('kurs kohortowy: constraint zawiera nr <= maxUnlockedDay', async () => {
@@ -47,9 +49,7 @@ describe('enrolledOrAdmin — tryb kohortowy', () => {
       members: [{ id: 11, user: 1, program: 7, cohort: { id: 2, startDate: '2026-07-01' } }],
     })
     const where = await enrolledOrAdmin(req(user, payload))
-    expect(where).toEqual({
-      or: [{ and: [{ program: { equals: 7 } }, { nr: { less_than_equal: 5 } }] }],
-    })
+    expect(where).toEqual(published([{ and: [{ program: { equals: 7 } }, { nr: { less_than_equal: 5 } }] }]))
   })
 
   it('kohortowy przed startem LUB bez membershipu → żadna lekcja nie przechodzi', async () => {
@@ -73,11 +73,11 @@ describe('enrolledOrAdmin — tryb kohortowy', () => {
       members: [{ id: 11, user: 1, program: 7, cohort: { id: 2, startDate: '2026-07-01' } }],
     })
     const where = await enrolledOrAdmin(req(user, payload))
-    expect(where).toEqual({
-      or: [
+    expect(where).toEqual(
+      published([
         { program: { in: [3] } },
         { and: [{ program: { equals: 7 } }, { nr: { less_than_equal: 5 } }] },
-      ],
-    })
+      ]),
+    )
   })
 })

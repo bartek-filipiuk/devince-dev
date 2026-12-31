@@ -37,6 +37,8 @@ export const Posts: CollectionConfig<'posts'> = {
     create: adminOnly,
     delete: adminOnly,
     read: adminOrPublished,
+    // Payload's default lets ANY logged-in user read versions, whatever `read` says.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   // This config controls what's populated by default when a post is referenced

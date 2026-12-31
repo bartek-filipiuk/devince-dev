@@ -6,7 +6,7 @@ import type { Cohort, Program } from '@/payload-types'
 // Odczyt lekcji: admin wszystko; klient — lekcje kupionych programów, przy czym
 // dla programów kohortowych DODATKOWO nr <= najwyższy odblokowany dzień jego
 // kohorty. Inwariant: treść zablokowanej lekcji nie opuszcza serwera (dotyczy
-// też REST/GraphQL Payloada, nie tylko stron).
+// też REST/GraphQL Payloada, nie tylko stron). Szkice lekcji widzi tylko admin.
 export const enrolledOrAdmin: Access = async ({ req }) => {
   const { user, payload } = req
   if (!user) return false
@@ -50,5 +50,6 @@ export const enrolledOrAdmin: Access = async ({ req }) => {
     }
   }
 
-  return ors.length ? { or: ors } : false
+  const published: Where = { _status: { equals: 'published' } }
+  return ors.length ? { and: [published, { or: ors }] } : false
 }

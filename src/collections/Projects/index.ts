@@ -31,6 +31,8 @@ export const Projects: CollectionConfig<'projects'> = {
     create: adminOnly,
     delete: adminOnly,
     read: adminOrPublished,
+    // Payload's default lets ANY logged-in user read versions, whatever `read` says.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   defaultPopulate: {

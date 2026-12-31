@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly } from '../../access/adminOnly'
-import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
+import { adminOrPublished } from '../../access/adminOrPublished'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { BrevoSignup } from '../../blocks/BrevoSignup/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
@@ -35,7 +35,9 @@ export const Program: CollectionConfig<'program'> = {
   access: {
     create: adminOnly,
     delete: adminOnly,
-    read: authenticatedOrPublished,
+    read: adminOrPublished,
+    // Payload's default lets ANY logged-in user read versions, whatever `read` says.
+    readVersions: adminOnly,
     update: adminOnly,
   },
   defaultPopulate: {

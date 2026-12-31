@@ -13,6 +13,9 @@ function fakePayload({ programs = [], members = [] }: { programs?: unknown[]; me
 
 const selfPaced = (id: number) => ({ id, deliveryMode: 'self-paced', cohortConfig: null })
 
+// Every answer for a customer: published lessons of these programs, nothing else.
+const published = (or: unknown[]) => ({ and: [{ _status: { equals: 'published' } }, { or }] })
+
 const call = (user: any, payload = fakePayload()) => enrolledOrAdmin({ req: { user, payload } } as any)
 
 describe('enrolledOrAdmin', () => {
@@ -20,9 +23,7 @@ describe('enrolledOrAdmin', () => {
   it('allows admin', async () => expect(await call({ roles: ['admin'] })).toBe(true))
   it('restricts customer to purchased programs', async () => {
     const payload = fakePayload({ programs: [selfPaced(1), selfPaced(2)] })
-    expect(await call({ roles: ['customer'], purchases: [1, { id: 2 }] }, payload)).toEqual({
-      or: [{ program: { in: [1, 2] } }],
-    })
+    expect(await call({ roles: ['customer'], purchases: [1, { id: 2 }] }, payload)).toEqual(published([{ program: { in: [1, 2] } }]))
   })
   it('customer with no purchases is denied (fail-closed)', async () => {
     expect(await call({ roles: ['customer'], purchases: [] })).toBe(false)
@@ -34,8 +35,7 @@ describe('enrolledOrAdmin', () => {
     // Buyer owns program 1 only. The returned where-clause must pin access to
     // exactly the owned ids — an `in` list containing 2 would be the paywall hole.
     const result = await call({ roles: ['customer'], purchases: [1] }, fakePayload({ programs: [selfPaced(1)] }))
-    expect(result).toEqual({ or: [{ program: { in: [1] } }] })
-    expect((result as { or: [{ program: { in: number[] } }] }).or[0].program.in).not.toContain(2)
+    expect(result).toEqual(published([{ program: { in: [1] } }]))
   })
 
   it('BOLA: attacker-supplied userId/params in the request cannot widen access', async () => {
@@ -51,7 +51,7 @@ describe('enrolledOrAdmin', () => {
         params: { userId: 'victim' },
       },
     } as any)
-    expect(result).toEqual({ or: [{ program: { in: [1] } }] })
+    expect(result).toEqual(published([{ program: { in: [1] } }]))
   })
 
   it('roles smuggled as a non-array or wrong value do not grant admin', async () => {
