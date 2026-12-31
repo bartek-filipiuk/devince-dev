@@ -33,6 +33,9 @@ export type EventKind =
   // An allowed order bump could not be added at checkout (unpublished, closed,
   // or priced differently from the main program). The main course still sold.
   | 'bump_dropped'
+  // The Stripe webhook threw: the buyer may have paid and has nothing yet. Stripe
+  // retries, so this repeats until the event goes through. Payload: { item, orderId }.
+  | 'fulfillment_failed'
 
 /**
  * Build the human-readable Discord line for an event. Pure + total: it reads
@@ -108,6 +111,13 @@ export function formatDiscord(kind: EventKind, payload: Record<string, unknown>)
       return join(['❌ **Płatność async nieudana**', item, orderId])
     case 'bump_dropped':
       return join(['⚠️ **Order bump pominięty**', item, orderId])
+    case 'fulfillment_failed':
+      return join([
+        '🚨 **Webhook Stripe padł, klient mógł zapłacić i nic nie dostać**',
+        item,
+        orderId,
+        'Stripe ponowi samo; szczegóły w logach',
+      ])
     default:
       return join([String(kind), item, money, orderId])
   }

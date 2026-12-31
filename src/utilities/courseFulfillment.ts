@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { findOrCreateCustomer } from './customers'
 import { addProgramToPurchases } from './purchases'
 
 /**
@@ -20,22 +21,7 @@ export async function grantCourseAccess(
   payload: Payload,
   args: { programId: number | string; email: string },
 ): Promise<{ token: string; isNew: boolean; userId: number | string }> {
-  const found = await payload.find({
-    collection: 'users',
-    where: { email: { equals: args.email } },
-    limit: 1,
-    overrideAccess: true,
-  })
-  let user = found.docs[0]
-  let isNew = false
-  if (!user) {
-    user = await payload.create({
-      collection: 'users',
-      data: { email: args.email, roles: ['customer'] } as never,
-      overrideAccess: true,
-    })
-    isNew = true
-  }
+  const { user, isNew } = await findOrCreateCustomer(payload, args.email)
 
   // Durable grant first — the password token is only the access-email vehicle.
   const purchases = addProgramToPurchases(user.purchases as never, args.programId as never)

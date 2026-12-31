@@ -14,6 +14,16 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # Throwaway database for *.db.test.ts (the paid path on the real Payload).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U ci" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -21,14 +31,20 @@ jobs:
           node-version: 22
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm payload migrate
+        env:
+          DATABASE_URI: postgres://ci:ci@127.0.0.1:5432/ci
+          PAYLOAD_SECRET: ci-build-only-not-a-real-secret
       - run: pnpm test:int
+        env:
+          TEST_DATABASE_URI: postgres://ci:ci@127.0.0.1:5432/ci
       - run: node scripts/lint-security.mjs
       # Bramka typów. Do tej pory pierwszym miejscem, gdzie cokolwiek sprawdzało
       # typy, był `next build` w kontenerze Coolify — czyli już po merge'u.
       # Build nie łączy się z bazą (zweryfikowane: DATABASE_URI na martwy port,
-      # 28/28 stron, exit 0), więc atrapy wystarczą i job nie potrzebuje Postgresa.
+      # 28/28 stron, exit 0), więc tu wystarczą atrapy (Postgres wyżej jest tylko dla testów).
       # Gdy kiedyś ECONNREFUSED :59999 wysypie ten krok — znaczy, że coś zaczęło
-      # odpytywać DB w buildzie; wtedy dochodzi `services: postgres`, nie wcześniej.
+      # odpytywać DB w buildzie.
       - run: pnpm build
         env:
           DATABASE_URI: postgres://ci:ci@127.0.0.1:59999/ci

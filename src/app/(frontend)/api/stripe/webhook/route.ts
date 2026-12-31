@@ -1,8 +1,8 @@
-import { randomBytes } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import { accountEmail, findOrCreateCustomer } from '@/utilities/customers'
 import { addProgramToPurchases } from '@/utilities/purchases'
 import { sendCourseAccessEmail, sendDownloadLinkEmail, sendSellerSaleNotification } from '@/utilities/brevo'
 import { fulfillAppPurchase } from '@/utilities/appsFulfillment'
@@ -177,6 +177,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'invalid signature' }, { status: 400 })
   }
 
+  try {
+    return await processEvent(event)
+  } catch (err) {
+    // Somebody may have paid and got nothing. Tell the owner, and answer 500 so that Stripe sends the
+    // event again. One ping per attempt on purpose: they stop when the event goes through.
+    console.error(`[stripe webhook] event ${event.id} (${event.type}) failed; Stripe will retry:`, err)
+    await notifyEvent('fulfillment_failed', {
+      item: event.type,
+      orderId: (event.data.object as { id?: string }).id,
+      eventId: event.id,
+    })
+    return NextResponse.json({ error: 'processing failed' }, { status: 500 })
+  }
+}
+
+/** Everything after the signature check. A throw means "not done": POST alerts and Stripe retries. */
+async function processEvent(event: Stripe.Event): Promise<NextResponse> {
   const payload = await getPayload({ config: configPromise })
 
   // Idempotency: if we've already recorded this event id, do nothing.
@@ -300,24 +317,7 @@ export async function POST(req: NextRequest) {
           email,
         })
       }
-      const found = await payload.find({
-        collection: 'users',
-        where: { email: { equals: email } },
-        limit: 1,
-        overrideAccess: true,
-      })
-      let user = found.docs[0]
-      let isNew = false
-      if (!user) {
-        user = await payload.create({
-          collection: 'users',
-          // Payload refuses an account without a password. Nobody knows this one: the buyer sets their own
-          // through the link in the access email below.
-          data: { email, roles: ['customer'], password: randomBytes(32).toString('hex') } as never,
-          overrideAccess: true,
-        })
-        isNew = true
-      }
+      const { user, isNew } = await findOrCreateCustomer(payload, email)
 
       // Normalize + dedupe (idempotent against re-delivery of the same purchase).
       // The grant is the critical, idempotent side effect — do it first.
@@ -781,7 +781,7 @@ export async function POST(req: NextRequest) {
               : Number(programIdRaw)
             const found = await payload.find({
               collection: 'users',
-              where: { email: { equals: email } },
+              where: { email: { equals: accountEmail(email) } },
               limit: 1,
               overrideAccess: true,
             })

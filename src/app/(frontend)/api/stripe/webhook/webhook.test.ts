@@ -884,6 +884,23 @@ describe('a first-time buyer', () => {
   })
 })
 
+describe('an event that cannot be processed', () => {
+  it('answers 500 so that Stripe retries, tells the owner, and is not recorded as done', async () => {
+    const { POST } = await import('./route')
+    setFindByID({ 'program:16': PROGRAM_16 })
+    setFind({})
+    create.mockRejectedValueOnce(new Error('The following field is invalid: password'))
+    stageEvent(completedEvent(courseSession({ id: 'cs_broken' }), 'evt_broken'))
+    expect((await POST(makeReq())).status).toBe(500)
+    expect(notifyEvent).toHaveBeenCalledTimes(1)
+    expect(notifyEvent).toHaveBeenCalledWith(
+      'fulfillment_failed',
+      expect.objectContaining({ item: 'checkout.session.completed', orderId: 'cs_broken' }),
+    )
+    expect(create.mock.calls.map(([arg]) => arg.collection)).not.toContain('stripe-events')
+  })
+})
+
 describe('orders ledger', () => {
   it('a paid course purchase writes one order row with slug, title and amount', async () => {
     const { POST } = await import('./route')
