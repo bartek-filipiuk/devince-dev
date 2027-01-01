@@ -3,13 +3,21 @@
  * statystyki platformy i aktualnie budowany element z globala roadmap.
  *
  * Payload przychodzi jako argument (DI) — testowalne bez bazy.
- * Wszystkie zapytania z overrideAccess: false ⇒ tylko opublikowane dokumenty.
+ * Zapytania z overrideAccess: false ⇒ tylko opublikowane dokumenty. Wyjątek: filmy
+ * (kolekcja tylko dla admina) — tam filtruje visibleVideos().
  */
 
 import type { Where } from 'payload'
 
+import { visibleVideos } from '@/collections/Videos'
+
 type FindResult = {
-  docs: Array<{ slug?: string | null; title?: string | null; publishedAt?: string | null }>
+  docs: Array<{
+    slug?: string | null
+    title?: string | null
+    publishedAt?: string | null
+    youtubeId?: string | null
+  }>
   totalDocs: number
 }
 
@@ -83,6 +91,27 @@ export async function getBuildLogEntries(
   return [...toEntries(posts, 'post'), ...toEntries(projects, 'project')]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, limit)
+}
+
+export type LatestVideo = { youtubeId: string; title: string; date: string }
+
+export async function getLatestVideos(payload: BuildLogPayload, limit = 3): Promise<LatestVideo[]> {
+  const { docs } = await payload.find({
+    collection: 'videos',
+    depth: 0,
+    limit,
+    overrideAccess: true,
+    pagination: false,
+    sort: '-publishedAt',
+    // Transcripts are up to 200k characters each, so never load whole films here.
+    select: { title: true, youtubeId: true, publishedAt: true },
+    where: visibleVideos(),
+  })
+  return docs.map((d) => ({
+    youtubeId: d.youtubeId as string,
+    title: d.title as string,
+    date: d.publishedAt as string,
+  }))
 }
 
 // The query form of isProgramPurchasable(): published courses a visitor can buy

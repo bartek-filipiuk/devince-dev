@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   getBuildLogEntries,
   getCurrentlyBuilding,
+  getLatestVideos,
   getPlatformStats,
 } from './buildLog'
 
@@ -45,6 +46,27 @@ describe('getBuildLogEntries', () => {
       posts: [{ slug: 'draftish', title: 'draftish', publishedAt: '' }],
     })
     expect(await getBuildLogEntries(payload, 'pl')).toEqual([])
+  })
+})
+
+describe('getLatestVideos', () => {
+  it('never asks for scheduled or hidden films, nor for transcripts', async () => {
+    const find = vi.fn(async (_args: unknown) => ({
+      docs: [{ youtubeId: 'B_XJGgIZea4', title: 'Film', publishedAt: '2026-12-27' }],
+      totalDocs: 1,
+    }))
+    const payload = { find, findGlobal: vi.fn() }
+    expect(await getLatestVideos(payload)).toEqual([
+      { youtubeId: 'B_XJGgIZea4', title: 'Film', date: '2026-12-27' },
+    ])
+
+    const args = find.mock.calls[0][0] as {
+      select: object
+      where: { and: [{ publishedAt: { less_than_equal: string } }, object] }
+    }
+    expect(Date.parse(args.where.and[0].publishedAt.less_than_equal)).toBeLessThanOrEqual(Date.now())
+    expect(args.where.and[1]).toEqual({ hidden: { not_equals: true } })
+    expect(Object.keys(args.select).sort()).toEqual(['publishedAt', 'title', 'youtubeId'])
   })
 })
 

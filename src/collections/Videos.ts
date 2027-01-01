@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 import { adminOnly } from '../access/adminOnly'
 
 // Shared with the export validation. Payload caps text fields at 40k chars by
@@ -18,7 +18,18 @@ export const VIDEO_LIMITS = {
   body: 1_000_000,
 }
 
-// Films served by the public channel MCP (/api/channel/mcp). Written only by the
+// The only filter for showing films in public. The collection is readable by admins
+// only, so public code reads with overrideAccess and must always go through this:
+// scheduled uploads (publishedAt in the future) and hidden films stay private.
+export function visibleVideos(extra?: Where): Where {
+  const base: Where[] = [
+    { publishedAt: { less_than_equal: new Date().toISOString() } },
+    { hidden: { not_equals: true } },
+  ]
+  return { and: extra ? [...base, extra] : base }
+}
+
+// Films served by the public channel MCP (/api/channel/mcp) and the homepage hero. Written only by the
 // video pipeline through PUT /api/external/videos/:slug. Not readable over the
 // Payload REST/GraphQL API: the MCP tools read with overrideAccess and show a
 // film only once publishedAt has passed (scheduled uploads stay hidden).

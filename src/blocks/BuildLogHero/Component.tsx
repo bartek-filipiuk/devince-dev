@@ -1,4 +1,5 @@
 import React from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import type { BuildLogHeroBlock as BuildLogHeroProps } from '@/payload-types'
@@ -12,6 +13,7 @@ import { getLocalizedPath } from '@/utilities/getLocale'
 import {
   getBuildLogEntries,
   getCurrentlyBuilding,
+  getLatestVideos,
   getPlatformStats,
   type BuildLogPayload,
 } from '@/utilities/buildLog'
@@ -20,10 +22,12 @@ import {
  * BuildLogHero Block - Server Component
  *
  * Hero "Build Log": asymetryczny headline + panel z ostatnimi
- * wpisami (Posts/Projects/Roadmap) + zdanie z liczbami platformy.
+ * wpisami (Posts/Projects/Roadmap), pod nim ostatnie filmy z YouTube (Videos)
+ * + zdanie z liczbami platformy.
  * Struktura tutaj, wygląd w theme.css (sekcja 24):
  * - .blh-section / .blh-inner / .blh-eyebrow / .blh-headline / .blh-lede / .blh-ctas
  * - .blh-log / .blh-log-bar / .blh-log-body / .blh-log-row / .blh-log-date / .blh-log-msg
+ * - .blh-side / .blh-video / .blh-video-thumb / .blh-video-title
  * - .blh-facts
  */
 export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }> = async ({
@@ -44,10 +48,11 @@ export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }
   // the two — same pattern already used at src/app/(frontend)/api/stripe/webhook/route.ts.
   const payload = (await getPayload({ config: configPromise })) as unknown as BuildLogPayload
 
-  const [entries, stats, building] = await Promise.all([
+  const [entries, stats, building, videos] = await Promise.all([
     showLog ? getBuildLogEntries(payload, locale, 4) : Promise.resolve([]),
     showStats ? getPlatformStats(payload, locale) : Promise.resolve(null),
     showLog ? getCurrentlyBuilding(payload, locale) : Promise.resolve(null),
+    showLog ? getLatestVideos(payload) : Promise.resolve([]),
   ])
 
   const fmtDate = (iso: string) =>
@@ -88,33 +93,68 @@ export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }
           </div>
 
           {showLog && (
-            <aside className="blh-log" aria-label={t(locale, 'hero.recent')}>
-              <div className="blh-log-bar">
-                <span>{t(locale, 'hero.recent')}</span>
-              </div>
-              <div className="blh-log-body">
-                {building && (
-                  <div className="blh-log-row">
-                    <span className="blh-log-date blh-log-live">●</span>
-                    <span className="blh-log-msg">
-                      <b>{building}</b> <span className="blh-log-live">{t(locale, 'hero.building')}…</span>
-                    </span>
+            <div className="blh-side">
+              <aside className="blh-log" aria-label={t(locale, 'hero.recent')}>
+                <div className="blh-log-bar">
+                  <span>{t(locale, 'hero.recent')}</span>
+                </div>
+                <div className="blh-log-body">
+                  {building && (
+                    <div className="blh-log-row">
+                      <span className="blh-log-date blh-log-live">●</span>
+                      <span className="blh-log-msg">
+                        <b>{building}</b> <span className="blh-log-live">{t(locale, 'hero.building')}…</span>
+                      </span>
+                    </div>
+                  )}
+                  {entries.map((entry) => (
+                    <Link
+                      key={entry.href}
+                      href={getLocalizedPath(entry.href, locale)}
+                      className="blh-log-row"
+                    >
+                      <span className="blh-log-date">{fmtDate(entry.date)}</span>
+                      <span className="blh-log-msg">
+                        <b>{entry.title}</b>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </aside>
+
+              {videos.length > 0 && (
+                <aside className="blh-log" aria-label={t(locale, 'hero.videos')}>
+                  <div className="blh-log-bar">
+                    <span>{t(locale, 'hero.videos')}</span>
                   </div>
-                )}
-                {entries.map((entry) => (
-                  <Link
-                    key={entry.href}
-                    href={getLocalizedPath(entry.href, locale)}
-                    className="blh-log-row"
-                  >
-                    <span className="blh-log-date">{fmtDate(entry.date)}</span>
-                    <span className="blh-log-msg">
-                      <b>{entry.title}</b>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </aside>
+                  <div className="blh-log-body">
+                    {videos.map((video) => (
+                      <a
+                        key={video.youtubeId}
+                        href={`https://youtu.be/${video.youtubeId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="blh-video"
+                      >
+                        {/* Through the image optimizer, so loading the page does not
+                            send the visitor's IP address to Google. */}
+                        <Image
+                          src={`https://i.ytimg.com/vi/${video.youtubeId}/mqdefault.jpg`}
+                          alt=""
+                          width={160}
+                          height={90}
+                          className="blh-video-thumb"
+                        />
+                        <span>
+                          <b className="blh-video-title">{video.title}</b>
+                          <span className="blh-log-date">{fmtDate(video.date)}</span>
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </aside>
+              )}
+            </div>
           )}
         </div>
 

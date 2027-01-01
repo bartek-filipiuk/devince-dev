@@ -2107,8 +2107,37 @@ article:hover .post-card-image img {
   font-weight: 500;
 }
 
-a.blh-log-row:hover .blh-log-msg b {
+a.blh-log-row:hover .blh-log-msg b,
+.blh-video:hover .blh-video-title {
   color: hsl(var(--primary));
+}
+
+.blh-side {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.blh-video {
+  display: grid;
+  grid-template-columns: min(10rem, 36%) 1fr;
+  gap: 0.9rem;
+  align-items: start;
+  text-decoration: none;
+}
+
+.blh-video-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid hsl(var(--border));
+}
+
+.blh-video-title {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: hsl(var(--foreground));
+  font-weight: 500;
 }
 
 .blh-log-live {

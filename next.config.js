@@ -23,6 +23,8 @@ const nextConfig = {
           protocol: url.protocol.replace(':', ''),
         }
       }),
+      // Film thumbnails in the homepage hero (BuildLogHero).
+      { protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**', search: '' },
     ],
   },
   webpack: (webpackConfig) => {

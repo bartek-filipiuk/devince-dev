@@ -179,6 +179,7 @@ const translations = {
 
     // Homepage hero
     'hero.recent': 'Ostatnie publikacje',
+    'hero.videos': 'Ostatnie filmy na YouTube',
     'hero.building': 'w budowie',
     'hero.count.projects.one': 'projekt na żywo',
     'hero.count.projects.few': 'projekty na żywo',
@@ -679,6 +680,7 @@ const translations = {
 
     // Homepage hero
     'hero.recent': 'Recently published',
+    'hero.videos': 'Latest YouTube videos (in Polish)',
     'hero.building': 'in progress',
     'hero.count.projects.one': 'project live',
     'hero.count.projects.few': 'projects live',
