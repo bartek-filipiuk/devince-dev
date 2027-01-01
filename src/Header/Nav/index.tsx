@@ -19,11 +19,14 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
   return (
     <>
       {/* Desktop Navigation */}
-      <nav className="nav-desktop hidden md:flex gap-6 items-center">
+      <nav className="nav-desktop hidden xl:flex gap-6 items-center">
         {navItems.map(({ link }, i) => {
           return <CMSLink key={i} {...link} locale={locale} appearance="link" className="nav-link text-sm font-medium uppercase tracking-wider" />
         })}
-        <Link href={getLocalizedPath('/search', locale)}>
+        <Link
+          href={getLocalizedPath('/search', locale)}
+          className="inline-flex h-11 w-11 items-center justify-center"
+        >
           <span className="sr-only">{t('header.search')}</span>
           <SearchIcon className="w-5 text-primary" />
         </Link>
@@ -35,15 +38,18 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
       </nav>
 
       {/* Mobile Menu Button */}
-      <div className="flex md:hidden items-center gap-2">
-        <Link href={getLocalizedPath('/search', locale)}>
+      <div className="flex xl:hidden items-center gap-2">
+        <Link
+          href={getLocalizedPath('/search', locale)}
+          className="inline-flex h-11 w-11 items-center justify-center"
+        >
           <span className="sr-only">{t('header.search')}</span>
           <SearchIcon className="w-5 text-primary" />
         </Link>
         <LanguageSwitcher />
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 text-primary"
+          className="inline-flex h-11 w-11 items-center justify-center text-primary"
           aria-label={mobileMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
         >
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -52,7 +58,7 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
 
       {/* Mobile Navigation Overlay */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-[72px] z-40 md:hidden">
+        <div className="fixed inset-0 top-[68px] z-40 xl:hidden">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/20 backdrop-blur-sm"

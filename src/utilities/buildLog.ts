@@ -6,6 +6,8 @@
  * Wszystkie zapytania z overrideAccess: false ⇒ tylko opublikowane dokumenty.
  */
 
+import type { Where } from 'payload'
+
 type FindResult = {
   docs: Array<{ slug?: string | null; title?: string | null; publishedAt?: string | null }>
   totalDocs: number
@@ -21,6 +23,7 @@ export type BuildLogPayload = {
     sort?: string
     select?: Record<string, boolean>
     pagination?: boolean
+    where?: Where
   }) => Promise<FindResult>
   findGlobal: (args: {
     slug: string
@@ -38,8 +41,7 @@ export type BuildLogEntry = {
 
 export type PlatformStats = {
   projectsLive: number
-  programsLive: number
-  lastShippedAt: string | null
+  coursesForSale: number
 }
 
 const RECENT = {
@@ -83,28 +85,38 @@ export async function getBuildLogEntries(
     .slice(0, limit)
 }
 
+// The query form of isProgramPurchasable(): published courses a visitor can buy
+// now. Workshops, events and closed editions are programs too, so a bare count
+// of the collection overstates the offer.
+const COURSES_FOR_SALE: Where = {
+  and: [
+    { type: { equals: 'course' } },
+    { pricing: { equals: 'paid' } },
+    { salesClosed: { not_equals: true } },
+    { or: [{ stripePriceId: { exists: true } }, { priceCents: { greater_than: 0 } }] },
+  ],
+}
+
 export async function getPlatformStats(
   payload: BuildLogPayload,
   locale: string,
 ): Promise<PlatformStats> {
-  const [projects, programs, latestPost, latestProject] = await Promise.all([
+  const [projects, courses] = await Promise.all([
     // limit: 1 — interesuje nas tylko totalDocs (limit: 0 w Payload zwraca WSZYSTKIE dokumenty)
     payload.find({ collection: 'projects', locale, limit: 1, overrideAccess: false, pagination: true }),
-    payload.find({ collection: 'program', locale, limit: 1, overrideAccess: false, pagination: true }),
-    findRecent(payload, 'posts', locale, 1),
-    findRecent(payload, 'projects', locale, 1),
+    payload.find({
+      collection: 'program',
+      locale,
+      limit: 1,
+      overrideAccess: false,
+      pagination: true,
+      where: COURSES_FOR_SALE,
+    }),
   ])
-
-  const dates = [latestPost, latestProject]
-    .flatMap((r) => r.docs)
-    .map((d) => d.publishedAt)
-    .filter((d): d is string => Boolean(d))
-    .sort((a, b) => b.localeCompare(a))
 
   return {
     projectsLive: projects.totalDocs,
-    programsLive: programs.totalDocs,
-    lastShippedAt: dates[0] ?? null,
+    coursesForSale: courses.totalDocs,
   }
 }
 

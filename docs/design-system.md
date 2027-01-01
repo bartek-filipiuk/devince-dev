@@ -66,7 +66,7 @@ hexów; zmiana identity = edycja theme.css danej twarzy (CLAUDE.md → Architekt
 ### Marketing (`theme.css` sekcja 3 + `PAGE_DESIGN.md → TYPOGRAPHY`)
 
 - `--font-heading: 'JetBrains Mono'` (mono w nagłówkach = decyzja brandowa
-  „tech"), `--font-body: 'IBM Plex Sans'`; import Google Fonts w theme.css
+  „tech"), `--font-body: 'Public Sans'`; import Google Fonts w theme.css
   (wagi: Sans 400/500/600, Mono 500/600/700).
 - Body: `1.0625rem`, `line-height: 1.7`. Nagłówki: letter-spacing `-0.01em`
   (h1: `-0.02em`). Caption (spec): 12px, uppercase, tracking `0.05em`.

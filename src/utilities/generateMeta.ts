@@ -10,7 +10,7 @@ import { getLocalizedPath } from './getLocale'
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   const serverUrl = getServerSideURL()
 
-  let url = serverUrl + '/website-template-OG.webp'
+  let url = serverUrl + '/og-devince.png'
 
   if (image && typeof image === 'object' && 'url' in image) {
     const ogUrl = image.sizes?.og?.url
@@ -34,7 +34,8 @@ export const generateMeta = async (args: {
 
   const ogImage = getImageURL(doc?.meta?.image)
 
-  const title = doc?.meta?.title ? doc?.meta?.title + ` | ${siteName}` : siteName
+  const pageTitle = doc?.meta?.title || (path === '/' ? t(locale, 'seo.homeTitle') : doc?.title)
+  const title = pageTitle ? `${pageTitle} | ${siteName}` : siteName
 
   const description = doc?.meta?.description || t(locale, 'seo.defaultDescription')
 

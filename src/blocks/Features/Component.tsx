@@ -143,18 +143,25 @@ export const FeaturesBlock: React.FC<FeaturesProps & { locale?: Locale }> = ({
           <div className="features-ledger">
             {features?.map((feature, index) => (
               <ScrollReveal key={index} staggerIndex={(index % 6) + 1}>
-                <CMSLink
-                  type="custom"
-                  url={feature.linkUrl || '#'}
-                  appearance="inline"
-                  locale={locale}
-                  className="ledger-row"
-                >
-                  <span className="ledger-idx">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="ledger-title">{feature.title}</span>
-                  <span className="ledger-desc">{feature.description}</span>
-                  {feature.linkLabel && <span className="ledger-cta">{feature.linkLabel} →</span>}
-                </CMSLink>
+                {feature.linkUrl ? (
+                  <CMSLink
+                    type="custom"
+                    url={feature.linkUrl}
+                    appearance="inline"
+                    locale={locale}
+                    className="ledger-row"
+                  >
+                    <span className="ledger-idx">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="ledger-title">{feature.title}</span>
+                    <span className="ledger-desc">{feature.description}</span>
+                    {feature.linkLabel && <span className="ledger-cta">{feature.linkLabel} →</span>}
+                  </CMSLink>
+                ) : (
+                  <div className="ledger-row ledger-row--static">
+                    <h3 className="ledger-title">{feature.title}</h3>
+                    <p className="ledger-desc">{feature.description}</p>
+                  </div>
+                )}
               </ScrollReveal>
             ))}
           </div>

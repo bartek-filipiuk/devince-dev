@@ -7,6 +7,8 @@ import type { BrevoSignupBlock as BrevoSignupProps } from '@/payload-types'
 
 import RichText from '@/components/RichText'
 import { ScrollReveal } from '@/components/ScrollReveal'
+import { useLocale } from '@/providers/Locale'
+import { getLocalizedPath } from '@/utilities/getLocale'
 import { useTurnstile } from '@/components/Turnstile/useTurnstile'
 
 /**
@@ -41,13 +43,14 @@ export const BrevoSignupBlock: React.FC<BrevoSignupProps> = ({
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
   const captcha = useTurnstile()
+  const { locale, t } = useLocale()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!email) {
       setStatus('error')
-      setMessage('Proszę podać adres email')
+      setMessage(t('newsletter.emailRequired'))
       return
     }
 
@@ -67,15 +70,15 @@ export const BrevoSignupBlock: React.FC<BrevoSignupProps> = ({
 
       if (response.ok) {
         setStatus('success')
-        setMessage(successMessage || data.message || 'Sprawdź swoją skrzynkę email, aby potwierdzić subskrypcję.')
+        setMessage(successMessage || data.message || t('newsletter.success'))
         setEmail('')
       } else {
         setStatus('error')
-        setMessage(data.error || 'Wystąpił błąd. Spróbuj ponownie.')
+        setMessage(data.error || t('newsletter.errorRetry'))
       }
     } catch {
       setStatus('error')
-      setMessage('Wystąpił błąd. Spróbuj ponownie.')
+      setMessage(t('newsletter.errorRetry'))
     } finally {
       captcha.reset()
     }
@@ -100,12 +103,11 @@ export const BrevoSignupBlock: React.FC<BrevoSignupProps> = ({
 
             <form onSubmit={handleSubmit} className="brevo-form">
               <div className="brevo-form-inner flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-                <span className="brevo-prompt-sign" aria-hidden="true">$</span>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={placeholder || 'Twój adres email'}
+                  placeholder={placeholder || t('newsletter.placeholder')}
                   className="brevo-input flex-1 px-4 py-3 border border-input bg-background rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   disabled={status === 'loading'}
                   required
@@ -115,7 +117,7 @@ export const BrevoSignupBlock: React.FC<BrevoSignupProps> = ({
                   className="brevo-button px-6 py-3 bg-primary text-primary-foreground font-medium rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={status === 'loading'}
                 >
-                  {status === 'loading' ? 'Zapisywanie...' : buttonText || 'Zapisz się'}
+                  {status === 'loading' ? t('newsletter.subscribing') : buttonText || t('newsletter.subscribe')}
                 </button>
               </div>
 
@@ -135,9 +137,12 @@ export const BrevoSignupBlock: React.FC<BrevoSignupProps> = ({
 
               {privacyLink && (
                 <p className="brevo-privacy text-sm text-muted-foreground mt-4">
-                  Zapisując się, akceptujesz{' '}
-                  <Link href={privacyLink} className="underline hover:text-foreground transition-colors">
-                    politykę prywatności
+                  {t('newsletter.privacyBefore')}{' '}
+                  <Link
+                    href={privacyLink.startsWith('/') ? getLocalizedPath(privacyLink, locale) : privacyLink}
+                    className="underline hover:text-foreground transition-colors"
+                  >
+                    {t('newsletter.privacyLink')}
                   </Link>.
                 </p>
               )}

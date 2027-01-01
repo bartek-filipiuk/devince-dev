@@ -15,7 +15,7 @@ const getDefaultOpenGraph = (locale: Locale) =>
     description: t(locale, 'seo.defaultDescription'),
     images: [
       {
-        url: `${getServerSideURL()}/website-template-OG.webp`,
+        url: `${getServerSideURL()}/og-devince.png`,
       },
     ],
     locale: ogLocaleMap[locale],

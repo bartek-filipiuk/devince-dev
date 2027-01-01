@@ -37,9 +37,9 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
       className="fixed top-0 left-0 right-0 z-50 header-glass"
       {...(theme ? { 'data-theme': theme } : {})}
     >
-      <div className="container py-4 flex justify-between items-center">
-        <Link href={getLocalizedPath('/', locale)}>
-          <Logo loading="eager" priority="high" className="dark:invert" />
+      <div className="container py-3 flex justify-between items-center">
+        <Link href={getLocalizedPath('/', locale)} className="flex min-h-11 items-center">
+          <Logo loading="eager" priority="high" />
         </Link>
         <HeaderNav data={data} />
       </div>
