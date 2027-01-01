@@ -32,8 +32,6 @@ private-media/
 private-media-apps/
 
 # Generated files
-public/robots.txt
-public/sitemap*.xml
 *.tsbuildinfo
 
 # Testing
