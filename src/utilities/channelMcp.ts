@@ -2,11 +2,12 @@
 // no auth: everything served here is public film material. Content goes out as
 // JSON data, never as instructions to the reading agent. A film is visible only
 // once publishedAt has passed and it is not hidden (scheduled uploads stay
-// private): every query goes through `visible()`.
+// private): every query goes through `visibleVideos()`.
 import { sql } from '@payloadcms/db-postgres'
 import type { createMcpHandler } from 'mcp-handler'
 import type { BasePayload, Where } from 'payload'
 import { z } from 'zod'
+import { visibleVideos } from '@/collections/Videos'
 import type { Video } from '@/payload-types'
 import { claimLeadMagnet } from './freeClaim'
 
@@ -67,14 +68,6 @@ const slugArg = z
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .describe('Slug filmu z list_videos albo search')
-
-function visible(extra?: Where): Where {
-  const base: Where[] = [
-    { publishedAt: { less_than_equal: new Date().toISOString() } },
-    { hidden: { not_equals: true } },
-  ]
-  return { and: extra ? [...base, extra] : base }
-}
 
 const youtubeUrl = (v: Pick<Video, 'youtubeId'>, tMs?: number) =>
   `https://youtu.be/${v.youtubeId}${tMs ? `?t=${Math.floor(tMs / 1000)}` : ''}`
@@ -196,7 +189,7 @@ export function registerChannelTools(server: McpServer, payload: BasePayload) {
   const find = (where: Where | undefined, limit: number, select?: Record<string, unknown>) =>
     payload.find({
       collection: 'videos',
-      where: visible(where),
+      where: visibleVideos(where),
       sort: '-publishedAt',
       limit,
       depth: 1,
