@@ -4,6 +4,7 @@ import configPromise from '@payload-config'
 
 import { sendPasswordResetEmail } from '@/utilities/brevo'
 import { accountEmail } from '@/utilities/customers'
+import { errorReason } from '@/utilities/errorReason'
 import { notifyEvent } from '@/utilities/notify'
 import { clientIp, createRateLimiter, ipKey } from '@/utilities/rateLimit'
 
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
       })) as unknown as string
       await sendPasswordResetEmail({ to: email, token, locale })
     } catch (err) {
-      console.error('[password-reset] link not sent:', err)
+      console.error('[password-reset] link not sent:', errorReason(err))
       await notifyEvent('email_failed', { kind: 'password-reset', email })
     }
   })

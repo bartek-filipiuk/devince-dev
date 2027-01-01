@@ -172,7 +172,8 @@ secrets live in Coolify, not in the repo.
 - Brak email adaptera: publiczny `/api/users/forgot-password` jest ZABLOKOWANY
   (`blockUndeliverableReset` w `Users`), bo nadpisywał ważny token z maila
   zakupowego tokenem, którego nikt nie dostaje. Token mintuje tylko kod serwera z
-  `disableEmail: true` (webhook, claim); ważny `ACCESS_LINK_DAYS` = 7 dni.
+  `disableEmail: true` (webhook, claim, `/api/password-reset`, który wysyła link
+  przez Brevo; konta admina go nie dostają); ważny `ACCESS_LINK_DAYS` = 7 dni.
 - Zwrot w Stripe: dostęp odbiera TYLKO pełny zwrot (`charge.refunded === true`);
   częściowy zostawia dostęp i stempluje `orders.refundedAmount`.
 - `/api/newsletter/subscribe` wymaga tokenu Cloudflare Turnstile, gdy jest

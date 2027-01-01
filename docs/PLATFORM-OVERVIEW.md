@@ -27,7 +27,7 @@ Sells files (e.g. `idea-to-mvp`, $49). **No login.**
 
 ```
 Product page → consent checkbox (Art. 38) → POST /api/apps/checkout (Stripe Checkout)
- → pay → webhook → DownloadGrant (HMAC token, 7 days / 5 downloads)
+ → pay → webhook → DownloadGrant (HMAC token, 7 days / 20 downloads)
  → Brevo email with link → /download/<token> streams the file from private storage
 ```
 Buyer gets an **expiring download link by email**. No public file URLs.

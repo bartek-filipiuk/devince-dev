@@ -3,6 +3,7 @@ import { verifyClaim, type ClaimPayload } from './claimToken'
 import { createDownloadGrant } from './appsFulfillment'
 import { grantCourseAccess } from './courseFulfillment'
 import { sendCourseAccessEmail, sendDownloadLinkEmail } from './brevo'
+import { errorReason } from './errorReason'
 import { notifyEvent } from './notify'
 
 /**
@@ -68,7 +69,7 @@ export async function confirmClaim(
       .find({ collection: 'claim-grants', where: byToken, limit: 1, depth: 0, overrideAccess: true })
       .catch(() => ({ docs: [] }))
     if (docs.length) return { status: 'used' }
-    console.error('[confirmClaim] could not write the marker, nothing granted:', err)
+    console.error('[confirmClaim] could not write the marker, nothing granted:', errorReason(err))
     return { status: 'failed' }
   }
 
@@ -76,10 +77,10 @@ export async function confirmClaim(
   try {
     return await grantClaim(payload, claim, locale)
   } catch (err) {
-    console.error(`[confirmClaim] grant failed (${claim.kind} ${claim.itemId}), the link stays valid:`, err)
+    console.error(`[confirmClaim] grant failed (${claim.kind} ${claim.itemId}), the link stays valid:`, errorReason(err))
     await payload
       .delete({ collection: 'claim-grants', where: byToken, overrideAccess: true })
-      .catch((e) => console.error('[confirmClaim] could not release the link:', e))
+      .catch((e) => console.error('[confirmClaim] could not release the link:', errorReason(e)))
     await notifyEvent('fulfillment_failed', { item: `darmowy dostęp: ${claim.kind} ${claim.itemId}`, email: claim.email })
     return { status: 'failed' }
   }

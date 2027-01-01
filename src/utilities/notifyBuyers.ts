@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { createDownloadGrant } from './appsFulfillment'
 import { sendProductUpdateEmail } from './brevo'
+import { errorReason } from './errorReason'
 import { isRefunded } from './orders'
 
 /**
@@ -85,7 +86,7 @@ export async function notifyProductBuyers(
       }
       return emailStatus
     } catch (err) {
-      console.error(`[notifyBuyers] no download link for a buyer of product ${productId}:`, err)
+      console.error(`[notifyBuyers] no download link for a buyer of product ${productId}:`, errorReason(err))
       return 'failed'
     }
   }
