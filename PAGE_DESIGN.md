@@ -170,14 +170,14 @@ HEADLINES:
 - Character: Monospace personality conveys technical expertise
 
 BODY TEXT:
-- Font: IBM Plex Sans
+- Font: Public Sans
 - Style: Highly readable, professional, modern
 - Weight: Regular (400) for body, Medium (500) for emphasis
 - Character: Clean tech aesthetic, excellent readability
 
 SPECIAL ELEMENTS:
 - Code snippets: JetBrains Mono Regular
-- Labels/Tags: IBM Plex Sans Medium, uppercase, tracked
+- Labels/Tags: Public Sans Medium, uppercase, tracked
 - Numbers: JetBrains Mono for technical precision
 ```
 
@@ -186,15 +186,15 @@ SPECIAL ELEMENTS:
 H1: JetBrains Mono Bold, 48-64px, tracking -0.02em, cool gray dark
 H2: JetBrains Mono SemiBold, 32-40px, tracking -0.01em
 H3: JetBrains Mono Medium, 24-28px
-Body: IBM Plex Sans Regular, 16-18px, line-height 1.6
-Small: IBM Plex Sans Regular, 14px, muted foreground color
-Caption: IBM Plex Sans Medium, 12px, uppercase, letter-spacing 0.05em
+Body: Public Sans Regular, 16-18px, line-height 1.6
+Small: Public Sans Regular, 14px, muted foreground color
+Caption: Public Sans Medium, 12px, uppercase, letter-spacing 0.05em
 ```
 
 ### Font Import
 ```css
 /* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap');
 ```
 
 ---
@@ -293,7 +293,7 @@ DESCRIPTION: Clean, uncluttered design. Let content and typography speak.
 LAYOUT: Full viewport (100vh)
 BACKGROUND: Subtle gradient (cool gray spectrum)
 HEADLINE STYLE: Extra large (64px+), JetBrains Mono Bold, centered
-SUBHEADLINE: IBM Plex Sans, larger body size, muted foreground
+SUBHEADLINE: Public Sans, larger body size, muted foreground
 CTA BUTTONS: Primary indigo button, sharp corners, subtle shadow
 
 STRUCTURE:
@@ -496,6 +496,6 @@ TRANSITION: Smooth color transition (200ms)
 |--------|-------------|
 | **Overall Feel** | Sharp, precise, developer-focused design that balances technical credibility with approachable professionalism. Clean geometric aesthetic with intentional restraint. |
 | **Key Colors** | Indigo blue primary (#4059D6), cool slate grays, electric blue accents |
-| **Typography** | JetBrains Mono for headlines (technical personality), IBM Plex Sans for body (readable professionalism) |
+| **Typography** | JetBrains Mono for headlines (technical personality), Public Sans for body (readable professionalism) |
 | **Special Effects** | Subtle shadows, staggered fade-in animations, lift hover states |
 | **Target Emotion** | Visitors should feel they're dealing with precise, skilled professionals who understand technology and value clarity |

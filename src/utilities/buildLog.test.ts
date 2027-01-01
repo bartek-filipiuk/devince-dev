@@ -49,20 +49,20 @@ describe('getBuildLogEntries', () => {
 })
 
 describe('getPlatformStats', () => {
-  it('returns published counts and newest publishedAt across posts+projects', async () => {
-    const payload = fakePayload({
-      posts: [post('a', '2026-06-10')],
-      projects: [post('b', '2026-07-02')],
-    })
-    const stats = await getPlatformStats(payload, 'pl')
-    expect(stats.projectsLive).toBe(1)
-    expect(stats.programsLive).toBe(3)
-    expect(stats.lastShippedAt).toBe('2026-07-02')
-  })
+  it('counts live projects and only the courses that can be bought', async () => {
+    const payload = fakePayload({ projects: [post('b', '2026-07-02')] })
+    expect(await getPlatformStats(payload, 'pl')).toEqual({ projectsLive: 1, coursesForSale: 3 })
 
-  it('returns null lastShippedAt when nothing is published', async () => {
-    const stats = await getPlatformStats(fakePayload(), 'pl')
-    expect(stats.lastShippedAt).toBeNull()
+    const query = payload.find.mock.calls
+      .map(([args]) => args as { collection: string; where?: unknown })
+      .find((args) => args.collection === 'program')
+    expect(query?.where).toMatchObject({
+      and: expect.arrayContaining([
+        { type: { equals: 'course' } },
+        { pricing: { equals: 'paid' } },
+        { salesClosed: { not_equals: true } },
+      ]),
+    })
   })
 })
 

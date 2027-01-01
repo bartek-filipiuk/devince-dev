@@ -2,7 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 
 import type { BuildLogHeroBlock as BuildLogHeroProps } from '@/payload-types'
-import { defaultLocale, type Locale } from '@/i18n'
+import { defaultLocale, t, tCount, type Locale } from '@/i18n'
 
 import { CMSLink } from '@/components/Link'
 import RichText from '@/components/RichText'
@@ -19,12 +19,12 @@ import {
 /**
  * BuildLogHero Block - Server Component
  *
- * Hero "Build Log": asymetryczny headline + panel tail -f z ostatnimi
- * wpisami (Posts/Projects/Roadmap) + pasek statusu platformy.
+ * Hero "Build Log": asymetryczny headline + panel z ostatnimi
+ * wpisami (Posts/Projects/Roadmap) + zdanie z liczbami platformy.
  * Struktura tutaj, wygląd w theme.css (sekcja 24):
  * - .blh-section / .blh-inner / .blh-eyebrow / .blh-headline / .blh-lede / .blh-ctas
  * - .blh-log / .blh-log-bar / .blh-log-body / .blh-log-row / .blh-log-date / .blh-log-msg
- * - .blh-stats / .blh-stat / .blh-stat-label / .blh-stat-value
+ * - .blh-facts
  */
 export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }> = async ({
   eyebrow,
@@ -50,26 +50,19 @@ export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }
     showLog ? getCurrentlyBuilding(payload, locale) : Promise.resolve(null),
   ])
 
-  const t =
-    locale === 'pl'
-      ? {
-          projects: 'Projekty live',
-          courses: 'Kursy w sprzedaży',
-          lastShip: 'Ostatnia publikacja',
-          building: 'w budowie',
-        }
-      : {
-          projects: 'Projects live',
-          courses: 'Courses for sale',
-          lastShip: 'Last shipped',
-          building: 'building',
-        }
-
   const fmtDate = (iso: string) =>
     new Intl.DateTimeFormat(locale === 'pl' ? 'pl-PL' : 'en-US', {
       month: '2-digit',
       day: '2-digit',
     }).format(new Date(iso))
+
+  const facts = [
+    stats &&
+      `${stats.projectsLive} ${tCount(locale, 'hero.count.projects', stats.projectsLive)}, ${stats.coursesForSale} ${tCount(locale, 'hero.count.courses', stats.coursesForSale)}.`,
+    showStats && customStatLabel && customStatValue && `${customStatLabel}: ${customStatValue}.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <section className="blh-section hero-section">
@@ -95,17 +88,16 @@ export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }
           </div>
 
           {showLog && (
-            <aside className="blh-log" aria-label="Build log">
+            <aside className="blh-log" aria-label={t(locale, 'hero.recent')}>
               <div className="blh-log-bar">
-                <span>~/build-log</span>
-                <span>tail -f</span>
+                <span>{t(locale, 'hero.recent')}</span>
               </div>
               <div className="blh-log-body">
                 {building && (
                   <div className="blh-log-row">
                     <span className="blh-log-date blh-log-live">●</span>
                     <span className="blh-log-msg">
-                      <b>{building}</b> <span className="blh-log-live">{t.building}…</span>
+                      <b>{building}</b> <span className="blh-log-live">{t(locale, 'hero.building')}…</span>
                     </span>
                   </div>
                 )}
@@ -126,34 +118,7 @@ export const BuildLogHeroBlock: React.FC<BuildLogHeroProps & { locale?: Locale }
           )}
         </div>
 
-        {showStats && (stats || (customStatLabel && customStatValue)) && (
-          <div className="blh-stats" role="list">
-            {stats && (
-              <>
-                <div className="blh-stat" role="listitem">
-                  <div className="blh-stat-label">{t.projects}</div>
-                  <div className="blh-stat-value">{stats.projectsLive}</div>
-                </div>
-                <div className="blh-stat" role="listitem">
-                  <div className="blh-stat-label">{t.courses}</div>
-                  <div className="blh-stat-value">{stats.programsLive}</div>
-                </div>
-                {stats.lastShippedAt && (
-                  <div className="blh-stat" role="listitem">
-                    <div className="blh-stat-label">{t.lastShip}</div>
-                    <div className="blh-stat-value">{fmtDate(stats.lastShippedAt)}</div>
-                  </div>
-                )}
-              </>
-            )}
-            {customStatLabel && customStatValue && (
-              <div className="blh-stat" role="listitem">
-                <div className="blh-stat-label">{customStatLabel}</div>
-                <div className="blh-stat-value">{customStatValue}</div>
-              </div>
-            )}
-          </div>
-        )}
+        {facts && <p className="blh-facts">{facts}</p>}
       </div>
     </section>
   )

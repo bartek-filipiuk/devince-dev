@@ -44,22 +44,13 @@ export default async function ContactPage({ params: paramsPromise }: Args) {
             )}
           </div>
 
-          {/* Additional Info / Map Placeholder */}
-          <div>
-            <h2 className="text-2xl font-semibold mb-6">{t(locale, 'contact.findUs')}</h2>
-            <div className="bg-muted rounded-lg p-8 text-center">
-              <p className="text-muted-foreground">{t(locale, 'contact.mapPlaceholder')}</p>
+          {siteSettings?.socialLinks && siteSettings.socialLinks.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-semibold mb-6">{t(locale, 'contact.profiles')}</h2>
+              <SocialLinks links={siteSettings.socialLinks} size="large" />
             </div>
-          </div>
+          )}
         </div>
-
-        {/* Social Links */}
-        {siteSettings?.socialLinks && siteSettings.socialLinks.length > 0 && (
-          <div className="mt-12 pt-8 border-t">
-            <h2 className="text-2xl font-semibold mb-6">{t(locale, 'contact.followUs')}</h2>
-            <SocialLinks links={siteSettings.socialLinks} size="large" />
-          </div>
-        )}
       </div>
     </div>
   )

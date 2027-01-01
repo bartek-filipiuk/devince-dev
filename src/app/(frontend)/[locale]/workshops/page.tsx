@@ -8,6 +8,7 @@ import { getPayload, PaginatedDocs } from 'payload'
 import React from 'react'
 import PageClient from './page.client'
 import { getLocaleFromParams } from '@/utilities/getLocale'
+import { t } from '@/i18n'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,10 +46,8 @@ export default async function Page({ params: paramsPromise }: Args) {
       <PageClient />
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none">
-          <h1>Warsztaty</h1>
-          <p className="text-lg text-muted-foreground">
-            Praktyczne warsztaty dla rozwoju Twoich umiejętności.
-          </p>
+          <h1>{t(locale, 'workshops.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t(locale, 'workshops.description')}</p>
         </div>
       </div>
 
@@ -68,7 +67,7 @@ export default async function Page({ params: paramsPromise }: Args) {
 
         {(!programs || programs.docs.length === 0) && (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">Brak dostępnych warsztatów.</p>
+            <p className="text-muted-foreground">{t(locale, 'workshops.noWorkshops')}</p>
           </div>
         )}
       </div>
@@ -76,9 +75,10 @@ export default async function Page({ params: paramsPromise }: Args) {
   )
 }
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata({ params }: Args): Promise<Metadata> {
+  const locale = getLocaleFromParams((await params).locale)
   return {
-    title: 'Warsztaty',
-    description: 'Praktyczne warsztaty dla rozwoju Twoich umiejętności.',
+    title: t(locale, 'workshops.title'),
+    description: t(locale, 'workshops.description'),
   }
 }

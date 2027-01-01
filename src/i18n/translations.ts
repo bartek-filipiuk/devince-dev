@@ -23,7 +23,7 @@ const translations = {
 
     // Events
     'events.title': 'Wydarzenia',
-    'events.description': 'Odkryj nadchodzące wydarzenia i dołącz do nas.',
+    'events.description': 'Wydarzenia i spotkania.',
     'events.noEvents': 'Brak zaplanowanych wydarzeń.',
     'events.freeEvent': 'Bezpłatne wydarzenie',
     'events.aboutEvent': 'O wydarzeniu',
@@ -54,15 +54,15 @@ const translations = {
 
     // Workshops
     'workshops.title': 'Warsztaty',
-    'workshops.description': 'Dołącz do naszych praktycznych warsztatów.',
+    'workshops.description': 'Praktyczne warsztaty dla rozwoju Twoich umiejętności.',
     'workshops.noWorkshops': 'Brak zaplanowanych warsztatów.',
     'workshops.freeWorkshop': 'Bezpłatne warsztaty',
     'workshops.aboutWorkshop': 'O warsztatach',
 
     // Contact
     'contact.title': 'Kontakt',
-    'contact.description': 'Skontaktuj się z nami.',
-    'contact.getInTouch': 'Skontaktuj się',
+    'contact.description': 'Napisz do mnie.',
+    'contact.getInTouch': 'E-mail i miasto',
     'contact.address': 'Adres',
     'contact.email': 'Email',
     'contact.phone': 'Telefon',
@@ -81,6 +81,9 @@ const translations = {
     'newsletter.successMessage': 'Subskrypcja udana!',
     'newsletter.failed': 'Subskrypcja nie powiodła się',
     'newsletter.errorRetry': 'Wystąpił błąd. Spróbuj ponownie.',
+    'newsletter.emailRequired': 'Podaj adres e-mail.',
+    'newsletter.privacyBefore': 'Zapisując się, akceptujesz',
+    'newsletter.privacyLink': 'politykę prywatności',
     'newsletter.confirmed.returnHome': 'Powrót do strony głównej',
     'newsletter.confirmed.metaTitle': 'Subskrypcja newslettera potwierdzona',
     'newsletter.confirmed.metaDescription': 'Twoja subskrypcja newslettera została potwierdzona.',
@@ -88,7 +91,7 @@ const translations = {
     // Footer
     'footer.navigation': 'Nawigacja',
     'footer.contact': 'Kontakt',
-    'footer.followUs': 'Obserwuj nas',
+    'footer.tagline': 'Aplikacje, startery i kursy, które buduję sam, z pomocą AI.',
     'footer.allRightsReserved': 'Wszelkie prawa zastrzeżone.',
     'footer.legal': 'Informacje prawne',
 
@@ -170,17 +173,29 @@ const translations = {
     'program.noImage': 'Brak obrazu',
 
     // SEO
-    'seo.defaultDescription': 'Strona zbudowana w oparciu o Payload i Next.js.',
+    'seo.homeTitle': 'Sam buduję i sprzedaję aplikacje z AI',
+    'seo.defaultDescription':
+      'Sam buduję, wdrażam i sprzedaję self-hosted aplikacje z AI. Publicznie: architektura, kod, deploy, błędy i sprzedaż.',
+
+    // Homepage hero
+    'hero.recent': 'Ostatnie publikacje',
+    'hero.building': 'w budowie',
+    'hero.count.projects.one': 'projekt na żywo',
+    'hero.count.projects.few': 'projekty na żywo',
+    'hero.count.projects.many': 'projektów na żywo',
+    'hero.count.projects.other': 'projektu na żywo',
+    'hero.count.courses.one': 'kurs w sprzedaży',
+    'hero.count.courses.few': 'kursy w sprzedaży',
+    'hero.count.courses.many': 'kursów w sprzedaży',
+    'hero.count.courses.other': 'kursu w sprzedaży',
 
     // Contact (page)
     'contact.notConfigured':
       'Dane kontaktowe nie zostały skonfigurowane. Zaktualizuj ustawienia witryny w panelu administracyjnym.',
-    'contact.findUs': 'Znajdź nas',
-    'contact.mapPlaceholder': 'Tutaj można dodać mapę lub dodatkowe informacje.',
-    'contact.followUs': 'Obserwuj nas',
-    'contact.pageTitle': 'Skontaktuj się z nami',
+    'contact.profiles': 'Profile',
+    'contact.pageTitle': 'Napisz do mnie',
     'contact.metaTitle': 'Kontakt',
-    'contact.metaDescription': 'Skontaktuj się z nami. Znajdź nasze dane kontaktowe i lokalizację.',
+    'contact.metaDescription': 'Napisz do Bartka Filipiuka, który sam prowadzi Devince: adres e-mail i profile.',
 
     // ── Apps subdomain (apps.devince.dev) ──
     // Layout / chrome
@@ -508,7 +523,7 @@ const translations = {
 
     // Events
     'events.title': 'Events',
-    'events.description': 'Discover upcoming events and join us.',
+    'events.description': 'Events and meetups.',
     'events.noEvents': 'No events scheduled at the moment.',
     'events.freeEvent': 'Free Event',
     'events.aboutEvent': 'About This Event',
@@ -539,15 +554,15 @@ const translations = {
 
     // Workshops
     'workshops.title': 'Workshops',
-    'workshops.description': 'Join our hands-on workshops and learn new skills.',
+    'workshops.description': 'Hands-on workshops to build your skills.',
     'workshops.noWorkshops': 'No workshops scheduled at the moment.',
     'workshops.freeWorkshop': 'Free Workshop',
     'workshops.aboutWorkshop': 'About This Workshop',
 
     // Contact
     'contact.title': 'Contact',
-    'contact.description': 'Get in touch with us.',
-    'contact.getInTouch': 'Get in Touch',
+    'contact.description': 'Get in touch.',
+    'contact.getInTouch': 'Email and city',
     'contact.address': 'Address',
     'contact.email': 'Email',
     'contact.phone': 'Phone',
@@ -566,6 +581,9 @@ const translations = {
     'newsletter.successMessage': 'Successfully subscribed!',
     'newsletter.failed': 'Subscription failed',
     'newsletter.errorRetry': 'An error occurred. Please try again.',
+    'newsletter.emailRequired': 'Enter your email address.',
+    'newsletter.privacyBefore': 'By subscribing you accept the',
+    'newsletter.privacyLink': 'privacy policy',
     'newsletter.confirmed.returnHome': 'Return to Home',
     'newsletter.confirmed.metaTitle': 'Newsletter Subscription Confirmed',
     'newsletter.confirmed.metaDescription': 'Your newsletter subscription has been confirmed.',
@@ -573,7 +591,7 @@ const translations = {
     // Footer
     'footer.navigation': 'Navigation',
     'footer.contact': 'Contact',
-    'footer.followUs': 'Follow Us',
+    'footer.tagline': 'Apps, starters and courses I build on my own, with help from AI.',
     'footer.allRightsReserved': 'All rights reserved.',
     'footer.legal': 'Legal',
 
@@ -655,17 +673,29 @@ const translations = {
     'program.noImage': 'No image',
 
     // SEO
-    'seo.defaultDescription': 'An open-source website built with Payload and Next.js.',
+    'seo.homeTitle': 'Solo AI software factory',
+    'seo.defaultDescription':
+      'I build, ship and sell self-hosted AI apps on my own, in public: architecture, code, deploys, mistakes and sales.',
+
+    // Homepage hero
+    'hero.recent': 'Recently published',
+    'hero.building': 'in progress',
+    'hero.count.projects.one': 'project live',
+    'hero.count.projects.few': 'projects live',
+    'hero.count.projects.many': 'projects live',
+    'hero.count.projects.other': 'projects live',
+    'hero.count.courses.one': 'course for sale',
+    'hero.count.courses.few': 'courses for sale',
+    'hero.count.courses.many': 'courses for sale',
+    'hero.count.courses.other': 'courses for sale',
 
     // Contact (page)
     'contact.notConfigured':
       'Contact information not configured. Please update Site Settings in the admin panel.',
-    'contact.findUs': 'Find Us',
-    'contact.mapPlaceholder': 'Map or additional information can be added here.',
-    'contact.followUs': 'Follow Us',
-    'contact.pageTitle': 'Contact Us',
-    'contact.metaTitle': 'Contact Us',
-    'contact.metaDescription': 'Get in touch with us. Find our contact information and location.',
+    'contact.profiles': 'Profiles',
+    'contact.pageTitle': 'Write to me',
+    'contact.metaTitle': 'Contact',
+    'contact.metaDescription': 'Write to Bartek Filipiuk, who runs Devince solo: email address and profiles.',
 
     // ── Apps subdomain (apps.devince.dev) ──
     // Layout / chrome
@@ -984,8 +1014,14 @@ export function getTranslation(locale: Locale, key: TranslationKey): string {
   return translations[locale][key] || translations['pl'][key] || key
 }
 
+type CountKey =
+  | 'courses.count.phases'
+  | 'courses.count.stages'
+  | 'hero.count.projects'
+  | 'hero.count.courses'
+
 /** Counted noun in the right grammatical form: tCount('pl', 'courses.count.stages', 4) gives „etapy”. */
-export function tCount(locale: Locale, base: 'courses.count.phases' | 'courses.count.stages', n: number): string {
+export function tCount(locale: Locale, base: CountKey, n: number): string {
   const form = new Intl.PluralRules(locale).select(n) as 'one' | 'few' | 'many' | 'other'
   return getTranslation(locale, `${base}.${form}` as TranslationKey)
 }

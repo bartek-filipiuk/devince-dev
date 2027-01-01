@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 
 import { cn } from '@/utilities/ui'
-import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google'
+import { JetBrains_Mono, Public_Sans } from 'next/font/google'
 import React from 'react'
 
-const ibmPlexSans = IBM_Plex_Sans({
+const publicSans = Public_Sans({
   subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plex',
+  variable: '--font-public-sans',
   display: 'swap',
 })
 
@@ -40,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const lang = await getLocale()
 
   return (
-    <html className={cn(ibmPlexSans.variable, jetbrainsMono.variable)} lang={lang} suppressHydrationWarning>
+    <html className={cn(publicSans.variable, jetbrainsMono.variable)} lang={lang} suppressHydrationWarning>
       <head>
         <InitTheme />
         <UmamiScript />

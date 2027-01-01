@@ -33,7 +33,7 @@ const platformIcons: Record<Platform, React.FC<{ className?: string }>> = {
   tiktok: TiktokIcon,
 }
 
-const platformLabels: Record<Platform, string> = {
+export const platformLabels: Record<Platform, string> = {
   facebook: 'Facebook',
   twitter: 'Twitter / X',
   instagram: 'Instagram',

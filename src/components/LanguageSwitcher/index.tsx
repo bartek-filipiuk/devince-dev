@@ -55,7 +55,7 @@ export function LanguageSwitcher() {
     <Button variant="ghost" size="sm" asChild className="hover:bg-transparent hover:text-primary">
       <a
         href={otherPath}
-        className="flex items-center gap-1.5"
+        className="flex min-h-11 items-center gap-1.5"
         aria-label={`Switch language to ${localeLabels[otherLocale]}`}
       >
         <Globe className="h-4 w-4" />

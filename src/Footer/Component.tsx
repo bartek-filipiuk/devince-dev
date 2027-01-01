@@ -37,12 +37,12 @@ export async function Footer({ locale = defaultLocale }: { locale?: Locale }) {
             <Link className="flex items-center mb-4" href={getLocalizedPath('/', locale)}>
               <Logo />
             </Link>
-            <p className="text-gray-400 text-sm">{brand}</p>
+            <p className="text-gray-400 text-sm">{t(locale, 'footer.tagline')}</p>
           </div>
 
           {/* Navigation Column */}
           <div>
-            <h4 className="font-semibold mb-4 text-white">{t(locale, 'footer.navigation')}</h4>
+            <h3 className="font-semibold mb-4 text-white">{t(locale, 'footer.navigation')}</h3>
             <nav className="flex flex-col gap-2">
               {navItems.map(({ link }, i) => {
                 return (
@@ -61,7 +61,7 @@ export async function Footer({ locale = defaultLocale }: { locale?: Locale }) {
           {/* Contact Info Column */}
           {showContactInfo && siteSettings?.contact && (
             <div>
-              <h4 className="font-semibold mb-4 text-white">{t(locale, 'footer.contact')}</h4>
+              <h3 className="font-semibold mb-4 text-white">{t(locale, 'footer.contact')}</h3>
               <ContactInfo contact={siteSettings.contact} locale={locale} />
             </div>
           )}
@@ -69,9 +69,9 @@ export async function Footer({ locale = defaultLocale }: { locale?: Locale }) {
           {/* Newsletter Column */}
           {showNewsletter && (
             <div>
-              <h4 className="font-semibold mb-4 text-white">
+              <h3 className="font-semibold mb-4 text-white">
                 {footerData?.newsletterTitle || t(locale, 'newsletter.subscribeTitle')}
-              </h4>
+              </h3>
               {footerData?.newsletterDescription && (
                 <p className="text-gray-400 text-sm mb-4">
                   {footerData.newsletterDescription}
@@ -86,7 +86,7 @@ export async function Footer({ locale = defaultLocale }: { locale?: Locale }) {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t border-gray-800">
           <div className="flex items-center gap-4">
             <ThemeSelector />
-            <span className="text-gray-500 text-sm">
+            <span className="text-gray-400 text-sm">
               &copy; {new Date().getFullYear()}{' '}
               {brand}
             </span>

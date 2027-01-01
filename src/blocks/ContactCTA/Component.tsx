@@ -6,6 +6,7 @@ import { defaultLocale, type Locale } from '@/i18n'
 import RichText from '@/components/RichText'
 import { CMSLink } from '@/components/Link'
 import { ScrollReveal } from '@/components/ScrollReveal'
+import { platformLabels } from '@/components/SocialLinks'
 
 /**
  * Social Icons - Basic SVG icons
@@ -132,7 +133,8 @@ export const ContactCTABlock: React.FC<ContactCTAProps & { locale?: Locale }> = 
                     href={social.url || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="contact-social-link w-10 h-10 flex items-center justify-center transition-colors"
+                    aria-label={social.platform ? platformLabels[social.platform] : undefined}
+                    className="contact-social-link w-11 h-11 flex items-center justify-center transition-colors"
                   >
                     {social.platform && socialIcons[social.platform]}
                   </a>
